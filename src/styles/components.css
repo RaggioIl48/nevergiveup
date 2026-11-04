@@ -538,3 +538,19 @@ details.video-blocked .notice-close { width: 36px; height: 36px; flex: none; }
 details.video-blocked > :not(summary) { margin: 0 12px 12px; }
 details.video-blocked p { font-size: 0.85rem; color: var(--muted); }
 .pv-inline { padding: 6px 10px; min-height: 40px; font-size: 0.85rem; }
+
+/* Shadowing */
+.shadow-step { margin: 0; font-size: 0.85rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--info); }
+.shadow-controls { display: flex; flex-wrap: wrap; gap: 10px; }
+.shadow-controls > .key { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.shadow-controls > .key[aria-pressed="true"] { outline: 3px solid var(--info); outline-offset: 2px; }
+.shadow-line { overflow-wrap: anywhere; }
+.shadow-text { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; line-height: 1.5; }
+.shadow-hint:empty { display: none; }
+.shadow-nav { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.shadow-nav > * { flex: 1 1 auto; }
+.shadow-credit { font-size: 0.8rem; margin-top: 12px; }
+.shadow-credits { font-size: 0.8rem; }
+.shadow-done { display: grid; justify-items: center; gap: 4px; text-align: center; color: var(--correct); }
+.shadow-done h2, .shadow-done p { margin: 0; color: var(--ink); }
+.tip-box svg { vertical-align: -3px; }

@@ -103,6 +103,7 @@ export async function practiceView(root, ctx) {
   const rows = [
     ["#/phrasal", "BookOpen", "Phrasal verb of the day", `Today: ${phrasalOfDay().pv}`],
     ["#/speaking", "MessageCircle", "Speaking", "TOEFL/IELTS-style prompts with prep time"],
+    ["#/shadowing", "AudioLines", "Shadowing", "Repeat real voices sentence by sentence"],
     ["#/listening", "Headphones", "Listening", "Free practice with real and synthetic voices"],
     ["#/exams", "Headphones", "Listening exams", "Timed TOEFL, IELTS and Cambridge style tests"],
     ["#/songs", "Music", "Songs", "Fill in the missing words of real songs"],
