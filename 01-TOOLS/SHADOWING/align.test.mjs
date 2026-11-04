@@ -26,3 +26,8 @@ test("alignSentences fails when the audio does not cover the sentence", () => {
 test("cutClip pads both sides", () => {
   assert.equal(cutClip(new Float32Array(16000), 16000, 0.5, 0.6).length, Math.round(0.4 * 16000));
 });
+
+test("the first sentence keeps leading words Whisper misheard", () => {
+  const words = [w("Music", 0, 1), w("Shirlok", 1.2, 1.5), w("Washington", 1.5, 1.9), w("was", 1.9, 2.1), w("first", 2.1, 2.4), w("and", 2.4, 2.6), w("brave.", 2.6, 3)];
+  assert.deepEqual(alignSentences(words, ["Sherlock Washington was first and brave."]), [{ start: 1.2, end: 3 }]);
+});

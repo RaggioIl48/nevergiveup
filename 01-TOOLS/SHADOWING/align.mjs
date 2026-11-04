@@ -40,7 +40,7 @@ export function alignSentences(words, sentences, maxMiss = 0.25) {
     if (!idx.length || hits.length / idx.length < 1 - maxMiss) throw new Error(`alignment failed at sentence ${k + 1}`);
     const lead = idx.indexOf(hits[0]);
     const tail = idx.length - 1 - idx.indexOf(hits[hits.length - 1]);
-    const first = k === 0 ? match[hits[0]] : Math.max(floor, match[hits[0]] - lead);
+    const first = Math.max(floor, match[hits[0]] - lead);
     const nextHit = target.findIndex((x, a) => x.k > k && match[a] >= 0);
     const ceiling = nextHit >= 0 ? match[nextHit] - 1 : words.length - 1;
     const last = Math.min(ceiling, match[hits[hits.length - 1]] + tail);
