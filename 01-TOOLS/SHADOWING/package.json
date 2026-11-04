@@ -1,0 +1,11 @@
+{
+  "name": "upword-shadowing-tools",
+  "private": true,
+  "type": "module",
+  "description": "Builds the Shadowing library: real VOA and Tatoeba recordings cut into sentence clips.",
+  "dependencies": {
+    "@breezystack/lamejs": "1.2.7",
+    "@huggingface/transformers": "3.7.6",
+    "mpg123-decoder": "1.0.3"
+  }
+}
