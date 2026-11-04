@@ -7,7 +7,7 @@ function fakes({ deny = false } = {}) {
   const stream = { getTracks: () => tracks };
   class FakeRecorder {
     static isTypeSupported(type) { return type === "audio/mp4"; }
-    constructor(s, opts) { this.stream = s; this.mimeType = opts?.mimeType || "audio/webm"; this.state = "inactive"; }
+    constructor(s, opts) { FakeRecorder.last = this; this.stream = s; this.mimeType = opts?.mimeType || "audio/webm"; this.state = "inactive"; }
     start() { this.state = "recording"; }
     stop() {
       this.state = "inactive";
@@ -45,5 +45,48 @@ test("release stops every microphone track", async () => {
   await rec.start();
   rec.release();
   assert.ok(f.tracks.every((t) => t.stopped));
+  assert.equal(rec.recording, false);
+});
+
+function liveFakes() {
+  const streams = [];
+  const getUserMedia = async () => {
+    const tracks = [{ readyState: "live", stop() { this.readyState = "ended"; } }];
+    const stream = { getTracks: () => tracks, getAudioTracks: () => tracks };
+    streams.push(stream);
+    return stream;
+  };
+  return { streams, getUserMedia, MediaRecorderImpl: fakes().MediaRecorderImpl };
+}
+
+test("a microphone stream that ended is replaced on the next take", async () => {
+  const f = liveFakes();
+  const rec = createRecorder(f);
+  await rec.start();
+  await rec.stop();
+  f.streams[0].getTracks()[0].stop(); // iOS ended the track (app switch, call)
+  await rec.start();
+  assert.equal(f.streams.length, 2);
+});
+
+test("release while the permission prompt is open stops the stream when it arrives", async () => {
+  let grant;
+  const tracks = [{ stopped: false, readyState: "live", stop() { this.stopped = true; } }];
+  const getUserMedia = () => new Promise((r) => { grant = () => r({ getTracks: () => tracks, getAudioTracks: () => tracks }); });
+  const rec = createRecorder({ getUserMedia, MediaRecorderImpl: fakes().MediaRecorderImpl });
+  const started = rec.start();
+  rec.release();
+  grant();
+  await assert.rejects(started, /released/);
+  assert.equal(tracks[0].stopped, true);
+  assert.equal(rec.recording, false);
+});
+
+test("a recorder that stopped by itself can record again", async () => {
+  const f = fakes();
+  const rec = createRecorder(f);
+  await rec.start();
+  f.MediaRecorderImpl.last.state = "inactive"; // the browser ended it (error, track ended)
+  assert.equal(await rec.stop(), null);
   assert.equal(rec.recording, false);
 });

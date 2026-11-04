@@ -122,7 +122,7 @@ for (const [k, set] of sources.tatoeba.entries()) {
   }
   const speakers = [...new Set(rows.map((r) => r.speaker))];
   const licence = rows.some((r) => r.licence !== "CC0 1.0") ? "CC BY 4.0" : "CC0 1.0";
-  items.push({ id, level: "A2", title: set.title, topic: "Everyday English", kind: "sentences", credit: `Audio: ${speakers.join(", ")}, Tatoeba, ${licence}`, licence, sourceUrl: `https://tatoeba.org/en/sentences/show/${set.ids[0]}`, sentences: clips });
+  items.push({ id, level: "A2", title: set.title, topic: "Everyday English", kind: "sentences", credit: `Audio: ${speakers.join(", ")} on Tatoeba, ${licence}, trimmed · Text: Tatoeba (CC BY 2.0 FR)`, licence, sourceUrl: `https://tatoeba.org/en/sentences/show/${set.ids[0]}`, sentences: clips });
   console.log(`ok   ${id} ${set.title}`);
 }
 

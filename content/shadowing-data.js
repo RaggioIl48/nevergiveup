@@ -770,7 +770,7 @@ export const shadowingItems = [
     "title": "Daily routine",
     "topic": "Everyday English",
     "kind": "sentences",
-    "credit": "Audio: rul, Them, Tatoeba, CC BY 4.0",
+    "credit": "Audio: rul, Them on Tatoeba, CC BY 4.0, trimmed · Text: Tatoeba (CC BY 2.0 FR)",
     "licence": "CC BY 4.0",
     "sourceUrl": "https://tatoeba.org/en/sentences/show/4398722",
     "sentences": [
@@ -814,7 +814,7 @@ export const shadowingItems = [
     "title": "Food and drinks",
     "topic": "Everyday English",
     "kind": "sentences",
-    "credit": "Audio: Them, rul, Tatoeba, CC BY 4.0",
+    "credit": "Audio: Them, rul on Tatoeba, CC BY 4.0, trimmed · Text: Tatoeba (CC BY 2.0 FR)",
     "licence": "CC BY 4.0",
     "sourceUrl": "https://tatoeba.org/en/sentences/show/2838742",
     "sentences": [
@@ -858,7 +858,7 @@ export const shadowingItems = [
     "title": "Travel and directions",
     "topic": "Everyday English",
     "kind": "sentences",
-    "credit": "Audio: rul, Them, Tatoeba, CC BY 4.0",
+    "credit": "Audio: rul, Them on Tatoeba, CC BY 4.0, trimmed · Text: Tatoeba (CC BY 2.0 FR)",
     "licence": "CC BY 4.0",
     "sourceUrl": "https://tatoeba.org/en/sentences/show/25996",
     "sentences": [
@@ -902,7 +902,7 @@ export const shadowingItems = [
     "title": "Work and study",
     "topic": "Everyday English",
     "kind": "sentences",
-    "credit": "Audio: rul, Them, Tatoeba, CC BY 4.0",
+    "credit": "Audio: rul, Them on Tatoeba, CC BY 4.0, trimmed · Text: Tatoeba (CC BY 2.0 FR)",
     "licence": "CC BY 4.0",
     "sourceUrl": "https://tatoeba.org/en/sentences/show/21553",
     "sentences": [
@@ -946,7 +946,7 @@ export const shadowingItems = [
     "title": "Feelings and opinions",
     "topic": "Everyday English",
     "kind": "sentences",
-    "credit": "Audio: rul, Them, Tatoeba, CC BY 4.0",
+    "credit": "Audio: rul, Them on Tatoeba, CC BY 4.0, trimmed · Text: Tatoeba (CC BY 2.0 FR)",
     "licence": "CC BY 4.0",
     "sourceUrl": "https://tatoeba.org/en/sentences/show/239301",
     "sentences": [
@@ -990,7 +990,7 @@ export const shadowingItems = [
     "title": "Weather and plans",
     "topic": "Everyday English",
     "kind": "sentences",
-    "credit": "Audio: Them, rul, Tatoeba, CC BY 4.0",
+    "credit": "Audio: Them, rul on Tatoeba, CC BY 4.0, trimmed · Text: Tatoeba (CC BY 2.0 FR)",
     "licence": "CC BY 4.0",
     "sourceUrl": "https://tatoeba.org/en/sentences/show/26531",
     "sentences": [

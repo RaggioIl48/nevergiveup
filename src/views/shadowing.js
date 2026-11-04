@@ -90,17 +90,27 @@ export async function shadowItemView(root, ctx, id) {
   const nav = (...buttons) => h("div", { class: "shadow-nav" }, ...buttons);
   const button = (cls, label, onClick, ...rest) => h("button", { class: `key ${cls}`, type: "button", onClick }, ...rest, label);
 
+  // Every step starts clean: no playback, no open microphone and no take from the previous sentence.
   const show = (...children) => {
     stopAudio();
+    recognition?.stop();
+    recorder.release();
+    if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+    recordingUrl = null;
     labFrame(root, ctx, item.title, ...children, credit());
   };
 
-  // Record / Compare pair shared by the sentence and full-shadow steps.
+  // Record / Compare pair shared by the sentence and full-shadow steps. A refused microphone switches
+  // recording off for the rest of the item.
+  let micBlocked = false;
+  const noRecording = () => h("p", { class: "muted" }, micBlocked
+    ? "The microphone is blocked, so recording is off. Allow it in the browser settings, or just repeat aloud along with the audio."
+    : "Recording is not available in this browser: repeat aloud along with the audio.");
   function recordControls({ original, onStart, onStop, hint }) {
-    if (!recorder.supported) return { node: h("p", { class: "muted" }, "Recording is not available in this browser: repeat aloud along with the audio."), stop: async () => {} };
+    if (!recorder.supported || micBlocked) return { node: noRecording(), stop: async () => {} };
     const status = h("p", { class: "muted", "aria-live": "polite" });
     const recBtn = h("button", { class: "key key-signal", type: "button" }, icon("Mic", 22), h("span", {}, "Record"));
-    const cmpBtn = h("button", { class: "key key-quiet", type: "button", disabled: !recordingUrl }, icon("Headphones", 22), h("span", {}, "Compare"));
+    const cmpBtn = h("button", { class: "key key-quiet", type: "button", disabled: true }, icon("Headphones", 22), h("span", {}, "Compare"));
     const label = recBtn.querySelector("span");
     const stop = async () => {
       if (!recorder.recording) return;
@@ -120,8 +130,10 @@ export async function shadowItemView(root, ctx, id) {
       stopAudio();
       try {
         await recorder.start();
-      } catch {
-        status.textContent = "The microphone is blocked. Allow it in the browser settings, or just repeat aloud.";
+      } catch (e) {
+        if (e.message === "released") return; // the learner left this step while the permission prompt was open
+        micBlocked = true;
+        node.replaceChildren(noRecording());
         return;
       }
       recBtn.classList.add("recording");
@@ -137,7 +149,8 @@ export async function shadowItemView(root, ctx, id) {
       stopAudio();
       if (await original()) await play(recordingUrl);
     });
-    return { node: h("div", {}, h("div", { class: "shadow-controls" }, recBtn, cmpBtn), status), stop };
+    const node = h("div", {}, h("div", { class: "shadow-controls" }, recBtn, cmpBtn), status);
+    return { node, stop };
   }
 
   function listenStep() {
@@ -198,10 +211,9 @@ export async function shadowItemView(root, ctx, id) {
       onStop: () => stopAudio(),
     });
     show(stepHead(3, "Full shadow"),
-      h("p", {}, recorder.supported
-        ? "Press Record: the whole recording plays and you speak along at the same time. It stops by itself at the end."
-        : "Play the whole recording and speak along at the same time."),
-      recorder.supported ? "" : h("div", { class: "shadow-controls" }, button("key-info", "Play all", () => { stopAudio(); playAll(files); }, icon("Play", 22))),
+      h("p", {}, "Play the whole recording and speak along at the same time.",
+        recorder.supported ? " To hear yourself afterwards, press Record instead: it plays everything while recording you and stops by itself at the end." : ""),
+      h("div", { class: "shadow-controls" }, button("key-info", "Play all", () => { stopAudio(); playAll(files); }, icon("Play", 22))),
       rec.node, text, headphones(),
       nav(button("key-quiet", "Back", () => sentenceStep(item.sentences.length - 1)), button("key-primary", "Finish", checkStep)));
   }

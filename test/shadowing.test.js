@@ -34,3 +34,10 @@ test("levelFor maps the learner's level to a shadowing level", () => {
   assert.equal(levelFor("B2+"), "B2");
   assert.equal(levelFor(null), "A2");
 });
+
+test("Tatoeba credits say the audio was trimmed and credit the sentence text", () => {
+  for (const item of shadowingItems.filter((i) => i.kind === "sentences")) {
+    assert.match(item.credit, /trimmed/, item.id);
+    assert.match(item.credit, /Text: Tatoeba \(CC BY 2\.0 FR\)/, item.id);
+  }
+});
