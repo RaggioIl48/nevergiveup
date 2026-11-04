@@ -84,3 +84,13 @@ test("a token that can read but not write the gist is reported as a permission p
   assert.equal(backup.isReady(), true);
   assert.match(backup.status().problem, /cannot write to it \(404\).*"gist" scope.*current scopes: repo/);
 });
+
+test("shadowing rows are backed up and old backups restore", async () => {
+  const { dumpDb, restoreDb } = await import("../server/backup.js");
+  const db = openDb(":memory:");
+  db.prepare("INSERT INTO users (name, pass_hash, created_at) VALUES ('ana','h',1)").run();
+  db.prepare("INSERT INTO shadowing (user_id, item_id, rating, updated_at) VALUES (1,'v-x',3,1)").run();
+  assert.equal(dumpDb(db).shadowing.length, 1);
+  const fresh = openDb(":memory:");
+  assert.doesNotThrow(() => restoreDb(fresh, { users: [{ id: 1, name: "bo", pass_hash: "h", created_at: 1 }] }));
+});

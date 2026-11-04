@@ -60,6 +60,14 @@ export function openDb(file = process.env.DB_FILE || "data/upword.db") {
       lyrics TEXT NOT NULL,
       created_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS shadowing (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      item_id TEXT NOT NULL,
+      rating INTEGER NOT NULL,
+      plays INTEGER NOT NULL DEFAULT 1,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, item_id)
+    );
   `);
   // Older databases (and restored backups) predate song genres.
   if (!db.prepare("PRAGMA table_info(songs)").all().some((c) => c.name === "genre")) db.exec("ALTER TABLE songs ADD COLUMN genre TEXT NOT NULL DEFAULT 'Other'");

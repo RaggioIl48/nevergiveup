@@ -69,3 +69,23 @@ test("mistakes feed spaced review and diagnostic places the level", async () => 
   assert.equal(me.data.user.level, diag.data.level);
   close();
 });
+
+test("shadowing: completion, repeat xp and validation", async () => {
+  const { shadowingItems } = await import("../content/shadowing.js");
+  const { call, close } = await boot();
+  await call("/api/register", { name: "Ana", password: "abcdef", invite: "secret" });
+  const before = (await call("/api/me")).data.xp;
+  const itemId = shadowingItems[0].id;
+  const first = await call("/api/shadowing", { itemId, rating: 3 });
+  assert.equal(first.status, 200);
+  assert.equal(first.data.gained, 15);
+  assert.equal(first.data.plays, 1);
+  const again = await call("/api/shadowing", { itemId, rating: 2 });
+  assert.equal(again.data.gained, 5);
+  assert.equal(again.data.plays, 2);
+  assert.deepEqual((await call("/api/shadowing")).data.done[itemId], { rating: 2, plays: 2 });
+  assert.equal((await call("/api/shadowing", { itemId: "nope", rating: 3 })).status, 400);
+  assert.equal((await call("/api/shadowing", { itemId, rating: 4 })).status, 400);
+  assert.equal((await call("/api/me")).data.xp, before + 20);
+  close();
+});

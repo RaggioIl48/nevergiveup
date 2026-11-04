@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { timingSafeEqual } from "node:crypto";
 import { hashPassword, verifyPassword, createSession, userFromToken, destroySession, parseCookies, createRateLimiter } from "./auth.js";
+import { shadowingIndex } from "../content/shadowing.js";
 import { lessonIndex, lessonOrder, itemIndex, diagnostic, START_INDEX, LESSON_SIZE } from "../content/index.js";
 import { levelFromDifficulty } from "../content/grade.js";
 import { validateSong, parseVideoId, SONG_GENRES, SONG_LEVELS } from "../content/songs.js";
@@ -265,6 +266,25 @@ export function createApp(db, { inviteCode, production = false, distDir = "dist"
     const xp = results.filter((r) => r.ok).length * 2;
     addXp(req.user.id, xp, tzOf(req));
     res.json({ xp });
+  });
+
+  app.get("/api/shadowing", requireUser, (req, res) => {
+    const rows = db.prepare("SELECT item_id, rating, plays FROM shadowing WHERE user_id = ?").all(req.user.id);
+    res.json({ done: Object.fromEntries(rows.map((r) => [r.item_id, { rating: r.rating, plays: r.plays }])) });
+  });
+
+  // Completing a shadowing item: the learner's own rating (1-3); full XP the first time, a little after.
+  app.post("/api/shadowing", requireUser, (req, res) => {
+    const { itemId, rating } = req.body || {};
+    if (!shadowingIndex.has(itemId) || ![1, 2, 3].includes(rating)) return res.status(400).json({ error: "Invalid request" });
+    const offset = tzOf(req);
+    const previous = db.prepare("SELECT plays FROM shadowing WHERE user_id = ? AND item_id = ?").get(req.user.id, itemId);
+    db.prepare(
+      "INSERT INTO shadowing (user_id, item_id, rating, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, item_id) DO UPDATE SET rating = excluded.rating, plays = plays + 1, updated_at = excluded.updated_at",
+    ).run(req.user.id, itemId, rating, Date.now());
+    const gained = previous ? 5 : 15;
+    addXp(req.user.id, gained, offset);
+    res.json({ ...profile(req.user, offset), gained, plays: previous ? previous.plays + 1 : 1 });
   });
 
   const coachUse = new Map();
