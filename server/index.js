@@ -14,7 +14,7 @@ const backup = createBackup(db);
 if (production && !backup.enabled) console.warn("BACKUP_GITHUB_TOKEN / BACKUP_GIST_ID not set: accounts will be lost on every deploy.");
 await backup.start();
 
-const app = createApp(db, { inviteCode, production, backup });
+const app = createApp(db, { inviteCode, adminKey: (process.env.ADMIN_KEY || "").trim(), production, backup });
 const port = Number(process.env.PORT) || 3000;
 const server = app.listen(port, () => console.log(`Upword escuchando en http://localhost:${port}`));
 

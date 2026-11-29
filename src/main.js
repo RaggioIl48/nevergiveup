@@ -12,6 +12,7 @@ import { lessonView, diagnosticView, reviewView } from "./views/flows.js";
 import { speakingView, writingView, songsView, songAddView, songView } from "./views/labs.js";
 import { phrasalView } from "./views/phrasal.js";
 import { shadowingView, shadowItemView } from "./views/shadowing.js";
+import { adminView } from "./views/admin.js";
 import { installLookup } from "./lookup.js";
 import { listeningView, examsView, examView } from "./views/exams.js";
 import { stopSpeaking } from "./audio.js";
@@ -45,6 +46,8 @@ function shell(hash, body) {
 async function route() {
   stopSpeaking();
   const hash = location.hash || "#/home";
+  // Owner tools must open while logged out: that is when a password is forgotten.
+  if (hash === "#/admin") return adminView(root);
   if (!ctx.me) {
     mount(root, loadingScene());
     try { await ctx.refresh(); } catch { ctx.me = null; }

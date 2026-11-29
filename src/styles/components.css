@@ -554,3 +554,11 @@ details.video-blocked p { font-size: 0.85rem; color: var(--muted); }
 .shadow-done { display: grid; justify-items: center; gap: 4px; text-align: center; color: var(--correct); }
 .shadow-done h2, .shadow-done p { margin: 0; color: var(--ink); }
 .tip-box svg { vertical-align: -3px; }
+
+/* Admin: password recovery codes */
+.admin .rows { width: 100%; }
+.admin-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.admin-row .row-text { flex: 1 1 160px; }
+.admin-issued { width: 100%; }
+.admin .form-error:empty { display: none; }
+.admin-code { margin: 4px 0; font-size: 1.6rem; font-weight: 800; letter-spacing: 0.12em; font-family: var(--font-display); user-select: all; }

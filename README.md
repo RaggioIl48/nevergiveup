@@ -32,6 +32,7 @@ npm test
 | Variable | Descripción |
 |---|---|
 | `INVITE_CODE` | Obligatoria en producción. Código que tus amigos usan para registrarse. |
+| `ADMIN_KEY` | Clave del administrador para abrir `/#/admin` y generar códigos de recuperación de contraseña. Mínimo 8 caracteres; usa una clave larga y aleatoria (24 o más). Sin ella, la recuperación está desactivada. |
 | `PORT` | Puerto (3000 por defecto). |
 | `DB_FILE` | Ruta de la base SQLite (`data/upword.db` por defecto). |
 | `NODE_ENV=production` | Cookies seguras y código obligatorio. |
@@ -57,6 +58,15 @@ Este proyecto ya incluye [render.yaml](./render.yaml) con servicio Docker + disc
 Deploy directo con este repositorio:
 
 `https://render.com/deploy?repo=https://github.com/RaggioIl48/nevergiveup`
+
+## Recuperar una contraseña
+
+Las contraseñas se guardan cifradas (scrypt con sal): nadie puede leerlas, ni en la base de datos ni en la copia de seguridad del Gist. Para quien la olvide:
+
+1. Abre `https://<tu-app>/#/admin` (funciona sin iniciar sesión) e introduce el `ADMIN_KEY`.
+2. Pulsa **Recovery code** junto al usuario. La lista también sirve si alguien olvidó su nombre de usuario.
+3. Pásale el código. Vale una sola vez durante 24 horas; generar otro anula el anterior.
+4. En el login, la persona pulsa **Forgot your password?** y escribe su nombre, el código y una contraseña nueva. Sus otras sesiones se cierran.
 
 ## Límites conocidos
 

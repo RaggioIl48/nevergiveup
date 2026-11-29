@@ -1,7 +1,7 @@
 import express from "express";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { timingSafeEqual } from "node:crypto";
+import { timingSafeEqual, createHash, randomBytes } from "node:crypto";
 import { hashPassword, verifyPassword, createSession, userFromToken, destroySession, parseCookies, createRateLimiter } from "./auth.js";
 import { shadowingIndex } from "../content/shadowing.js";
 import { lessonIndex, lessonOrder, itemIndex, diagnostic, START_INDEX, LESSON_SIZE } from "../content/index.js";
@@ -45,7 +45,7 @@ async function freeDictionary(word) {
   return def ? { word, meaning: String(def.definition).slice(0, 160), es: "", example: String(def.example || "").slice(0, 160) } : null;
 }
 
-export function createApp(db, { inviteCode, production = false, distDir = "dist", fetchTitle = youtubeTitle, coach = aiCoach, backup = null, lookupWord = freeDictionary } = {}) {
+export function createApp(db, { inviteCode, adminKey = "", production = false, distDir = "dist", fetchTitle = youtubeTitle, coach = aiCoach, backup = null, lookupWord = freeDictionary } = {}) {
   const app = express();
   app.get("/api/health", (req, res) => res.json({ ok: true, backup: backup ? backup.status() : { enabled: false } }));
   if (backup) {
@@ -194,6 +194,57 @@ export function createApp(db, { inviteCode, production = false, distDir = "dist"
   app.post("/api/logout", (req, res) => {
     destroySession(db, parseCookies(req.get("cookie"))[COOKIE]);
     setCookie(req, res, "", 0);
+    res.json({ ok: true });
+  });
+
+  // Password recovery without email: the owner (ADMIN_KEY) issues a one-time code, the learner redeems it.
+  const RESET_MS = 24 * 3600 * 1000;
+  const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const normalizeCode = (code) => String(code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const codeHash = (code) => createHash("sha256").update(normalizeCode(code)).digest("hex");
+  // Only wrong keys count towards the limit, so the owner is never locked out by using the tools.
+  const ADMIN_FAILS = 10;
+  const adminFails = new Map();
+  const requireAdmin = (req, res, next) => {
+    const recent = (adminFails.get(req.ip) || []).filter((t) => Date.now() - t < 10 * 60 * 1000);
+    if (recent.length >= ADMIN_FAILS) return res.status(429).json({ error: "Too many attempts. Try again in a few minutes." });
+    if (adminKey.length < 8 || !safeEqual(req.get("x-admin-key") || "", adminKey)) {
+      adminFails.set(req.ip, [...recent, Date.now()]);
+      return res.status(403).json({ error: "Wrong admin key" });
+    }
+    next();
+  };
+
+  app.get("/api/admin/users", requireAdmin, (req, res) => {
+    const users = db.prepare(
+      "SELECT u.name, u.level, u.created_at AS createdAt, MAX(a.day) AS lastActive FROM users u LEFT JOIN activity a ON a.user_id = u.id GROUP BY u.id ORDER BY u.name COLLATE NOCASE",
+    ).all();
+    res.json({ users });
+  });
+
+  app.post("/api/admin/reset-code", requireAdmin, (req, res) => {
+    const name = req.body?.name;
+    const user = typeof name === "string" ? db.prepare("SELECT id, name FROM users WHERE name = ?").get(name.trim()) : null;
+    if (!user) return res.status(404).json({ error: "No user with that name" });
+    const raw = Array.from(randomBytes(8), (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
+    const code = `${raw.slice(0, 4)}-${raw.slice(4)}`;
+    const expiresAt = Date.now() + RESET_MS;
+    db.prepare("INSERT INTO password_resets (user_id, code_hash, expires_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at")
+      .run(user.id, codeHash(code), expiresAt);
+    res.json({ name: user.name, code, expiresAt });
+  });
+
+  app.post("/api/password/reset", (req, res) => {
+    if (!authLimit(`p:${req.ip}`)) return res.status(429).json({ error: "Too many attempts. Try again in a few minutes." });
+    const { name, code, password } = req.body || {};
+    if (typeof password !== "string" || password.length < 6 || password.length > 100) return res.status(400).json({ error: "Password must be at least 6 characters" });
+    const user = typeof name === "string" ? db.prepare("SELECT id FROM users WHERE name = ?").get(name.trim()) : null;
+    const reset = user ? db.prepare("SELECT code_hash, expires_at FROM password_resets WHERE user_id = ?").get(user.id) : null;
+    if (!reset || typeof code !== "string" || reset.expires_at < Date.now() || !safeEqual(reset.code_hash, codeHash(code))) return res.status(400).json({ error: "Wrong or expired recovery code" });
+    db.prepare("UPDATE users SET pass_hash = ? WHERE id = ?").run(hashPassword(password), user.id);
+    db.prepare("DELETE FROM password_resets WHERE user_id = ?").run(user.id);
+    db.prepare("DELETE FROM sessions WHERE user_id = ?").run(user.id);
+    setCookie(req, res, createSession(db, user.id), 30 * 86400);
     res.json({ ok: true });
   });
 

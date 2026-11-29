@@ -4,22 +4,23 @@ import { openDb } from "../server/db.js";
 import { createApp } from "../server/app.js";
 import { units, diagnostic } from "../content/index.js";
 
-async function boot() {
-  const app = createApp(openDb(":memory:"), { inviteCode: "secret", distDir: "none" });
+async function boot(options = {}) {
+  const db = openDb(":memory:");
+  const app = createApp(db, { inviteCode: "secret", distDir: "none", ...options });
   const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); s.unref(); });
   const base = `http://127.0.0.1:${server.address().port}`;
   let cookie = "";
-  const call = async (path, body, method) => {
+  const call = async (path, body, method, headers = {}) => {
     const res = await fetch(base + path, {
       method: method || (body ? "POST" : "GET"),
-      headers: { "content-type": "application/json", cookie },
+      headers: { "content-type": "application/json", cookie, ...headers },
       body: body ? JSON.stringify(body) : undefined,
     });
     const set = res.headers.get("set-cookie");
     if (set) cookie = set.split(";")[0];
     return { status: res.status, data: await res.json() };
   };
-  return { call, close: () => { server.closeAllConnections(); server.close(); } };
+  return { db, call, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
 test("registration needs the invite code and rejects duplicates", async () => {
@@ -87,5 +88,74 @@ test("shadowing: completion, repeat xp and validation", async () => {
   assert.equal((await call("/api/shadowing", { itemId: "nope", rating: 3 })).status, 400);
   assert.equal((await call("/api/shadowing", { itemId, rating: 4 })).status, 400);
   assert.equal((await call("/api/me")).data.xp, before + 20);
+  close();
+});
+
+test("an admin recovery code lets a user set a new password", async () => {
+  const { call, close } = await boot({ adminKey: "admin-key-123" });
+  const admin = { "x-admin-key": "admin-key-123" };
+  await call("/api/register", { name: "Villa", password: "old-pass", invite: "secret" });
+  assert.equal((await call("/api/admin/reset-code", { name: "Villa" }, "POST", { "x-admin-key": "wrong" })).status, 403);
+  assert.equal((await call("/api/admin/users", null, "GET")).status, 403);
+  assert.deepEqual((await call("/api/admin/users", null, "GET", admin)).data.users.map((u) => u.name), ["Villa"]);
+  assert.equal((await call("/api/admin/reset-code", { name: "nobody" }, "POST", admin)).status, 404);
+  const issued = await call("/api/admin/reset-code", { name: "villa" }, "POST", admin);
+  assert.equal(issued.status, 200);
+  assert.match(issued.data.code, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  assert.equal((await call("/api/password/reset", { name: "Villa", code: "AAAA-AAAA", password: "new-pass" })).status, 400);
+  assert.equal((await call("/api/password/reset", { name: "Villa", code: issued.data.code, password: "123" })).status, 400);
+  const reset = await call("/api/password/reset", { name: "Villa", code: issued.data.code.toLowerCase().replace("-", " "), password: "new-pass" });
+  assert.equal(reset.status, 200);
+  assert.equal((await call("/api/me")).status, 200);
+  assert.equal((await call("/api/login", { name: "Villa", password: "old-pass" })).status, 401);
+  assert.equal((await call("/api/login", { name: "Villa", password: "new-pass" })).status, 200);
+  assert.equal((await call("/api/password/reset", { name: "Villa", code: issued.data.code, password: "other-pass" })).status, 400);
+  close();
+});
+
+test("a password reset signs out the old sessions", async () => {
+  const { db, call, close } = await boot({ adminKey: "admin-key-123" });
+  await call("/api/register", { name: "Villa", password: "old-pass", invite: "secret" });
+  const { code } = (await call("/api/admin/reset-code", { name: "Villa" }, "POST", { "x-admin-key": "admin-key-123" })).data;
+  await call("/api/password/reset", { name: "Villa", code, password: "new-pass" });
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sessions").get().n, 1);
+  close();
+});
+
+test("an expired recovery code is refused", async () => {
+  const { db, call, close } = await boot({ adminKey: "admin-key-123" });
+  await call("/api/register", { name: "Villa", password: "old-pass", invite: "secret" });
+  const { code } = (await call("/api/admin/reset-code", { name: "Villa" }, "POST", { "x-admin-key": "admin-key-123" })).data;
+  db.prepare("UPDATE password_resets SET expires_at = 0").run();
+  assert.equal((await call("/api/password/reset", { name: "Villa", code, password: "new-pass" })).status, 400);
+  close();
+});
+
+test("admin tools are off when no admin key is configured", async () => {
+  const { call, close } = await boot();
+  await call("/api/register", { name: "Villa", password: "old-pass", invite: "secret" });
+  assert.equal((await call("/api/admin/reset-code", { name: "Villa" }, "POST", { "x-admin-key": "" })).status, 403);
+  assert.equal((await call("/api/admin/users", null, "GET", { "x-admin-key": "undefined" })).status, 403);
+  close();
+});
+
+test("the owner is not locked out by many correct admin requests", async () => {
+  const { call, close } = await boot({ adminKey: "admin-key-123" });
+  for (let i = 0; i < 40; i += 1) assert.equal((await call("/api/admin/users", null, "GET", { "x-admin-key": "admin-key-123" })).status, 200);
+  close();
+});
+
+test("a recovery code that is not text is refused", async () => {
+  const { call, close } = await boot({ adminKey: "admin-key-123" });
+  await call("/api/register", { name: "Villa", password: "old-pass", invite: "secret" });
+  const { code } = (await call("/api/admin/reset-code", { name: "Villa" }, "POST", { "x-admin-key": "admin-key-123" })).data;
+  assert.equal((await call("/api/password/reset", { name: "Villa", code: [code], password: "new-pass" })).status, 400);
+  close();
+});
+
+test("guessing the admin key is blocked after ten wrong tries", async () => {
+  const { call, close } = await boot({ adminKey: "admin-key-123" });
+  for (let i = 0; i < 10; i += 1) assert.equal((await call("/api/admin/users", null, "GET", { "x-admin-key": `guess-${i}` })).status, 403);
+  assert.equal((await call("/api/admin/users", null, "GET", { "x-admin-key": "guess-x" })).status, 429);
   close();
 });

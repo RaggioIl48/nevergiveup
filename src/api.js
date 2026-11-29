@@ -5,12 +5,12 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, body) {
+export async function api(path, body, headers = {}) {
   let res;
   try {
     res = await fetch(`/api${path}`, {
       method: body ? "POST" : "GET",
-      headers: { "content-type": "application/json", "x-tz-offset": String(new Date().getTimezoneOffset()) },
+      headers: { "content-type": "application/json", "x-tz-offset": String(new Date().getTimezoneOffset()), ...headers },
       body: body ? JSON.stringify(body) : undefined,
       credentials: "same-origin",
     });
@@ -19,7 +19,7 @@ export async function api(path, body) {
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && !["/me", "/login", "/register"].includes(path)) window.dispatchEvent(new Event("unauthorized"));
+    if (res.status === 401 && !["/me", "/login", "/register", "/password/reset"].includes(path)) window.dispatchEvent(new Event("unauthorized"));
     throw new ApiError(data.error || "Unexpected error", res.status);
   }
   return data;

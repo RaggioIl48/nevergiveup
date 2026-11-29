@@ -1,4 +1,4 @@
-const TABLES = ["users", "sessions", "progress", "activity", "mistakes", "writing_entries", "songs", "shadowing"];
+const TABLES = ["users", "sessions", "progress", "activity", "mistakes", "writing_entries", "songs", "shadowing", "password_resets"];
 const FILE = "upword-backup.json";
 const API = "https://api.github.com/gists/";
 

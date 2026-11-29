@@ -94,3 +94,11 @@ test("shadowing rows are backed up and old backups restore", async () => {
   const fresh = openDb(":memory:");
   assert.doesNotThrow(() => restoreDb(fresh, { users: [{ id: 1, name: "bo", pass_hash: "h", created_at: 1 }] }));
 });
+
+test("recovery codes are backed up so they survive a restart", async () => {
+  const { dumpDb } = await import("../server/backup.js");
+  const db = openDb(":memory:");
+  db.prepare("INSERT INTO users (name, pass_hash, created_at) VALUES ('ana','h',1)").run();
+  db.prepare("INSERT INTO password_resets (user_id, code_hash, expires_at) VALUES (1,'x',2)").run();
+  assert.equal(dumpDb(db).password_resets.length, 1);
+});
