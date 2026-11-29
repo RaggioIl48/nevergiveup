@@ -403,6 +403,12 @@ fieldset.rubric { border: 0; padding: 0; margin: 12px 0; }
 .fix-said { color: var(--wrong-text); text-decoration: line-through; text-decoration-thickness: 1px; }
 .fix-better { color: var(--signal); font-weight: 700; }
 .fixes small { color: var(--muted); }
+.fix-type { align-self: flex-start; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.dimensions { margin: 0; display: grid; gap: 4px 0; }
+.dimensions dt { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; padding-top: 8px; border-top: 1px solid var(--line); }
+.dimensions dt:first-child { border-top: 0; padding-top: 0; }
+.dimensions dt b { color: var(--signal); }
+.dimensions dd { margin: 0; color: var(--muted); font-size: 0.9375rem; }
 .tip-box { padding: 10px 12px; border-radius: var(--r-sm); background: var(--info-soft); margin: 0; }
 .rubric h3 { font-size: 1rem; margin: 0 0 8px; }
 

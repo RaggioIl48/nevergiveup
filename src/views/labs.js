@@ -35,6 +35,12 @@ function phrasalResult(p) {
   return h("div", { class: `phrasal-result ${state}` }, icon(state === "ok" ? "Check" : state === "bad" ? "AlertCircle" : "Info", 20), h("div", {}, h("b", {}, title), p.comment ? h("small", {}, p.comment) : ""));
 }
 
+// Speaking feedback labels; the levels come from the AI coach (CEFR A1-C2 or insufficient evidence).
+const INSUFFICIENT = "insufficient_evidence";
+const DIMENSION = { grammaticalAccuracy: "Grammatical accuracy", grammaticalRange: "Grammatical range", lexicalResource: "Lexical resource", coherenceCohesion: "Coherence and cohesion", taskAchievement: "Task achievement" };
+const ERROR_TYPE = { grammar: "Grammar", word_choice: "Word choice", collocation: "Collocation", dependent_preposition: "Dependent preposition" };
+const levelText = (l) => (!l || l === INSUFFICIENT ? "Not enough evidence" : l);
+
 export async function speakingView(root, ctx) {
   const today = phrasalOfDay();
   // From B1 the default is exam-format practice (IELTS and TOEFL); A2 learners start with everything.
@@ -63,7 +69,6 @@ export async function speakingView(root, ctx) {
     const again = h("button", { class: "link", type: "button", hidden: true, onClick: () => { again.hidden = true; finish(); } }, "Review again");
 
     const showFeedback = (r, source, reason) => {
-      const label = { fluency: "Fluency and coherence", vocabulary: "Vocabulary", grammar: "Grammar", task: "Answering the task" };
       if (source !== "ai") {
         rubricBox.replaceChildren(
           h("h2", {}, "Not graded"),
@@ -72,17 +77,26 @@ export async function speakingView(root, ctx) {
         rubricBox.hidden = false;
         return;
       }
+      const fixList = (items, tagged) => h("ul", { class: "fixes" }, items.map((f) => h("li", {},
+        tagged ? h("span", { class: "fix-type" }, ERROR_TYPE[f.type] || "Grammar") : "",
+        h("span", { class: "fix-said" }, `“${f.said}”`), h("span", { class: "fix-better" }, f.better), h("small", {}, f.why))));
+      const follow = r.followUp?.activity ? h("p", { class: "tip-box" }, h("b", {}, r.followUp.kind === "weakness" ? "Practise next" : "Extension challenge"),
+        r.followUp.focus ? ` (${r.followUp.focus})` : "", `: ${r.followUp.activity}`) : "";
       rubricBox.replaceChildren(
-        h("h2", {}, `Estimated level: ${r.level}`),
-        h("p", { class: "score-big" }, `${r.overall} / 4`),
-        r.why?.length ? h("div", { class: "level-why" }, h("h3", {}, "To reach the next level"), h("ul", { class: "notes" }, r.why.map((s) => h("li", {}, s)))) : "",
+        h("h2", {}, r.level === INSUFFICIENT ? "Not enough evidence to estimate a level" : `Level shown in this answer: ${r.level}`),
+        r.summary ? h("p", {}, r.summary) : "",
         r.phrasal ? phrasalResult(r.phrasal) : "",
-        ...Object.entries(r.scores).map(([k, v]) => h("div", { class: "meter" }, h("span", {}, `${label[k]}: ${v}/4`), h("progress", { max: "4", value: String(v) }))),
+        h("dl", { class: "dimensions" }, Object.entries(DIMENSION).flatMap(([k, label]) => [
+          h("dt", {}, label, h("b", {}, levelText(r.dimensions?.[k]?.level))),
+          h("dd", {}, r.dimensions?.[k]?.evidence || ""),
+        ])),
         r.strengths?.length ? h("div", {}, h("h3", {}, "What worked"), h("ul", { class: "notes" }, r.strengths.map((s) => h("li", {}, s)))) : "",
-        r.fixes?.length ? h("div", {}, h("h3", {}, "What to fix"), h("ul", { class: "fixes" }, r.fixes.map((f) => h("li", {},
-          h("span", { class: "fix-said" }, `“${f.said}”`), h("span", { class: "fix-better" }, f.better), h("small", {}, f.why))))) : "",
-        r.tip ? h("p", { class: "tip-box" }, h("b", {}, "Next time: "), r.tip) : "",
-        h("p", { class: "muted" }, "Reviewed by an AI coach from your transcript. It cannot hear your pronunciation."));
+        h("div", {}, h("h3", {}, "Priority corrections"), r.errors?.length ? fixList(r.errors, true) : h("p", { class: "muted" }, "No genuine errors found in this answer.")),
+        r.suggestions?.length ? h("div", {}, h("h3", {}, "Optional style ideas"), fixList(r.suggestions, false)) : "",
+        r.uncertain?.length ? h("div", { class: "level-why" }, h("h3", {}, "Possibly misheard by the recognizer"), h("ul", { class: "notes" },
+          r.uncertain.map((u) => h("li", {}, `“${u.segment}”${u.note ? ` — ${u.note}` : ""}`))), h("small", {}, "These parts were not counted against you. Edit the transcript and press Review again if they are wrong.")) : "",
+        follow,
+        h("p", { class: "muted" }, "This estimate describes this one answer, not your overall English level. It is based on your transcript, so pronunciation, intonation and pace are not assessed."));
       rubricBox.hidden = false;
     };
 
