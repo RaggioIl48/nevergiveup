@@ -1,0 +1,103 @@
+/* The game feel of English Challenge (Digital Culture): the wheel, medals, the countdown, answer tiles, effects.
+   Everything here hangs from .arcade, .wheel, .intro-card, .arcade-result or the pieces of the lobby, so the lessons,
+   which share the player, look exactly as they did. Motion is switched off under prefers-reduced-motion at the end. */
+
+/* ---- Lobby ---- */
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cat-group { margin: 18px 0 8px; font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.cat-group:first-child { margin-top: 0; }
+.cats + .cats { margin-top: 12px; }
+.medal { display: inline-flex; gap: 2px; margin-top: 2px; color: var(--line); }
+.medal svg { fill: none; }
+.medal svg.on { fill: currentColor; }
+.medal-1, .medal-up.medal-1 { --medal: #cd7f32; }
+.medal-2, .medal-up.medal-2 { --medal: #c8d2da; }
+.medal-3, .medal-up.medal-3 { --medal: #ffc53d; }
+.medal-1 svg.on, .medal-2 svg.on, .medal-3 svg.on { color: var(--medal); }
+
+/* ---- Wheel ---- */
+.arcade-lobby { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.arcade-lobby h2 { align-self: flex-start; }
+.wheel { width: min(100%, 340px); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.wheel-board { position: relative; width: 100%; aspect-ratio: 1; margin-top: 18px; }
+.wheel-svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 0 rgb(0 0 0 / 0.3)); }
+.wheel-turn { transform-origin: 50% 50%; transform-box: view-box; will-change: transform; }
+.wheel-rim { fill: var(--deep); }
+.wheel-hub { fill: var(--surface); stroke: var(--line); stroke-width: 4; }
+.wedge { fill: var(--cat); stroke: var(--deep); stroke-width: 2; }
+.wheel-pointer { position: absolute; left: 50%; top: -8px; width: 0; height: 0; transform: translateX(-50%); border: 14px solid transparent; border-top: 26px solid var(--ink); border-bottom: 0; filter: drop-shadow(0 3px 0 rgb(0 0 0 / 0.4)); }
+.wheel-button { max-width: 320px; }
+.wheel-landed { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 320px; }
+.wheel-landed:empty { display: none; }
+.landed-name { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 8px 16px; border-radius: 999px; color: var(--deep); background: var(--cat); font-size: 1.05rem; animation: pop 400ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+
+/* ---- Before the round ---- */
+.intro-card { max-width: 460px; margin: 0 auto; min-height: 100dvh; padding: 32px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.intro-icon { display: grid; place-items: center; width: 112px; height: 112px; border-radius: 28px; color: var(--deep); background: var(--cat); box-shadow: 0 8px 0 color-mix(in srgb, var(--cat) 55%, #000); animation: pop 520ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.intro-mode { color: var(--cat); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.intro-count { min-height: 1.2em; margin: 6px 0; font-family: var(--font-display); font-size: 4.5rem; font-weight: 800; line-height: 1; color: var(--cat); }
+.intro-count.beat { animation: beat 700ms ease-out both; }
+.intro-card .stack { width: 100%; }
+@keyframes beat { 0% { transform: scale(1.7); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+
+/* ---- Playing ---- */
+.arcade { --frame: color-mix(in srgb, var(--cat, var(--info)) 55%, transparent); }
+.player.arcade { box-shadow: inset 0 0 0 3px var(--frame); border-radius: 0; }
+@media (min-width: 720px) { .player.arcade { border-radius: var(--r-lg); height: calc(100dvh - 24px); margin-top: 12px; } }
+.arcade .progress-fill { background: var(--cat, var(--signal)); }
+.arcade .game-stat.step { color: var(--muted); font-size: 0.95rem; }
+.arcade .game-stat.fire.hot { animation: flame 900ms ease-in-out infinite alternate; }
+.arcade .game-stat.lives svg.lost { transform: scale(0.8); }
+.arcade .game-stat.lives svg:not(.lost) { animation: pulse 1.6s ease-in-out infinite; }
+.arcade .mute { width: 40px; height: 40px; }
+.arcade .choices { counter-reset: option; }
+.arcade .stage > .exercise .choices > .choice, .arcade .stage .choices > .choice { counter-increment: option; gap: 12px; min-height: 60px; }
+.arcade .match .choice { counter-increment: none; }
+.arcade .choices > .choice::before {
+  content: counter(option, upper-alpha); flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px;
+  background: color-mix(in srgb, var(--cat, var(--info)) 22%, var(--fill)); color: var(--ink); font-family: var(--font-display); font-weight: 800; font-size: 0.9rem;
+}
+.arcade .match .choices > .choice::before { content: none; }
+.arcade .choice.selected { border-color: var(--cat, var(--info)); background: color-mix(in srgb, var(--cat, var(--info)) 18%, var(--surface)); box-shadow: 0 var(--lip) 0 var(--cat, var(--info)); }
+.arcade .choice.correct::before { background: var(--correct); color: var(--on-signal); }
+.arcade .choice.wrong::before { background: var(--wrong); color: #fff; }
+.arcade .stage-label .q-label { font-weight: 800; }
+.clock-ring, .arcade .game-stat[role="timer"] { display: inline-flex; align-items: center; gap: 6px; }
+.ring { width: 34px; height: 34px; transform: rotate(-90deg); }
+.ring-back, .ring-arc { fill: none; stroke-width: 4; }
+.ring-back { stroke: var(--fill); }
+.ring-arc { stroke: var(--info); stroke-linecap: round; transition: stroke-dashoffset 900ms linear; }
+.game-stat.low .ring-arc { stroke: var(--wrong); }
+
+/* ---- Floating points and confetti ---- */
+.arcade { position: relative; }
+.float { position: absolute; left: 50%; top: 22%; z-index: 5; transform: translateX(-50%); font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; color: var(--xp); text-shadow: 0 3px 0 var(--deep); pointer-events: none; animation: rise 1000ms ease-out both; }
+.float-combo { top: 31%; font-size: 1.2rem; color: var(--streak); animation-delay: 120ms; }
+.confetti { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; top: -12px; left: var(--x); width: 9px; height: 14px; border-radius: 2px; background: var(--c); animation: fall 2200ms ease-in var(--d) both; }
+@keyframes rise { from { opacity: 0; transform: translate(-50%, 16px) scale(0.7); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } to { opacity: 0; transform: translate(-50%, -70px) scale(1); } }
+@keyframes fall { to { transform: translateY(105vh) rotate(var(--r)); opacity: 0.9; } }
+@keyframes flame { to { transform: scale(1.18); } }
+@keyframes pulse { 50% { transform: scale(1.12); } }
+
+/* ---- Result ---- */
+.arcade-result { align-items: center; text-align: center; }
+.arcade-result .stack, .arcade-result .block { width: 100%; text-align: left; }
+.big-stars { display: flex; gap: 8px; justify-content: center; }
+.big-star { color: var(--line); animation: star-in 520ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.big-star svg { fill: none; }
+.big-star.on { color: var(--xp); }
+.big-star.on svg { fill: currentColor; filter: drop-shadow(0 4px 0 rgb(0 0 0 / 0.3)); }
+.big-star:nth-child(2) { margin-top: -10px; }
+.score-points { margin: 0; font-size: 1.1rem; color: var(--xp-text); font-weight: 800; }
+.score-count { font-family: var(--font-display); font-size: 2rem; font-variant-numeric: tabular-nums; }
+.medal-news { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.medal-news:empty { display: none; }
+.medal-up { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 8px 16px; border: 2px solid var(--medal, var(--xp)); border-radius: 999px; font-weight: 800; animation: pop 500ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.medal-up svg { color: var(--medal, var(--xp)); }
+@keyframes star-in { from { opacity: 0; transform: scale(0.2) rotate(-40deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-turn, .landed-name, .intro-icon, .intro-count, .big-star, .medal-up, .ring-arc, .arcade .game-stat, .arcade .game-stat svg { animation: none !important; transition: none !important; }
+  .float, .confetti { display: none; }
+}

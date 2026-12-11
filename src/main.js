@@ -3,6 +3,7 @@ import "@fontsource-variable/figtree";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
+import "./styles/game.css";
 import { api } from "./api.js";
 import { h, mount, toast } from "./dom.js";
 import { icon } from "./icons.js";

@@ -11,11 +11,11 @@ const { root } = installFakeDom({ fetch: async (url, init) => { sent.push([Strin
 const { categoryGrid, afterAnswer, missedView, dailyCard } = await import("../src/views/digital.js");
 const { h, mount } = await import("../src/dom.js");
 
-test("categories: the eight and the mix can be picked, and one is marked at a time", async () => {
+test("categories: the sixteen and the mix can be picked, and one is marked at a time", async () => {
   const picked = [];
   mount(root, categoryGrid({ categories: CATEGORIES.map((c) => ({ id: c.id, total: 80, answered: 4, right: 2 })) }, "digital", (id) => picked.push(id)));
   const tiles = root.byClass("cat");
-  assert.equal(tiles.length, 9);
+  assert.equal(tiles.length, 17);
   await tiles[2].click();
   assert.deepEqual(picked, [CATEGORIES[2].id]);
   assert.equal(tiles.filter((t) => t.attrs["aria-pressed"] === "true").length, 1);

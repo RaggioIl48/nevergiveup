@@ -1,4 +1,12 @@
 import { stableShuffle } from "../course/activities.js";
+import * as movies from "./movies.js";
+import * as music from "./music.js";
+import * as games from "./games.js";
+import * as memes from "./memes.js";
+import * as creators from "./creators.js";
+import * as science from "./science.js";
+import * as history from "./history.js";
+import * as nature from "./nature.js";
 
 // Vocabulary of English Challenge: Digital Culture. Each word is a concept of the course, so the same Daily Review
 // that keeps phrasal verbs alive keeps these too.
@@ -178,6 +186,10 @@ const list = {
   ],
 };
 
+// The pop world keeps its words next to its questions.
+const POP = { movies, music, games, memes, creators, science, history, nature };
+for (const [id, own] of Object.entries(POP)) list[id] = own.words;
+
 export const digitalWords = Object.entries(list).flatMap(([category, rows]) =>
   rows.map(([id, term, type, level, def, es, ...ex]) => ({ id: `dw.${id}`, key: id, category, term, type, level, def, es, ex })));
 export const wordByKey = new Map(digitalWords.map((w) => [w.key, w]));
@@ -200,6 +212,8 @@ const ASK = {
   computing: "Write two or three sentences about a device or a program that you use.",
   creativity: "Write two or three sentences about something you made, or would like to make, with a computer or a phone.",
 };
+
+for (const [id, own] of Object.entries(POP)) ASK[id] = own.ask;
 
 // Review activities. The typed ones show the first letters, because several words could fit a sentence.
 function activitiesOf(w) {

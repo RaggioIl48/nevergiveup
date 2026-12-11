@@ -8,8 +8,8 @@ export { diagnosticSource } from "../../content/diagnostic-source.js";
 
 // source: { next(lastOk, lastEx) -> exercise|null, progress() -> 0..1, record(ex, ok, { response, hinted }) }
 // Optional: source.label(ex) names the stage; source.guided(ex) allows a second try with a hint before the answer.
-// header: an extra row under the progress bar. extra(ex, ok): more to read after the explanation. onShow / onCheck follow each question. Returns { finish } to end early.
-export function runPlayer({ root, source, quiet = false, hints = true, header = null, extra = null, onShow, onCheck, onExit, onFinish }) {
+// shell: extra classes for the player. header: an extra row under the progress bar. extra(ex, ok): more to read after the explanation. onShow / onCheck follow each question. Returns { finish } to end early.
+export function runPlayer({ root, source, quiet = false, hints = true, header = null, extra = null, shell = "", onShow, onCheck, onExit, onFinish }) {
   let current = null;
   let view = null;
   let checked = false;
@@ -21,7 +21,8 @@ export function runPlayer({ root, source, quiet = false, hints = true, header = 
   const stage = h("div", { class: "stage" });
   const action = h("div", { class: "action-bar" });
   const close = h("button", { class: "icon-btn", type: "button", "aria-label": "Exit lesson", onClick: () => { stopSpeaking(); onExit(); } }, icon("X", 24));
-  root.replaceChildren(h("div", { class: "player" }, h("header", { class: "player-top" }, close, track), ...(header ? [header] : []), stage, action));
+  const frame = h("div", { class: `player ${shell}`.trim() }, h("header", { class: "player-top" }, close, track), ...(header ? [header] : []), stage, action);
+  root.replaceChildren(frame);
 
   const setProgress = () => {
     const pct = Math.round(source.progress() * 100);
@@ -119,6 +120,7 @@ export function runPlayer({ root, source, quiet = false, hints = true, header = 
   else onFinish();
 
   return {
+    shell: frame, // the element of the player, for a game that wants to restyle it between questions
     finish() {
       if (finished) return;
       finished = true;

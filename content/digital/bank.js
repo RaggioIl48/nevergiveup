@@ -14,8 +14,16 @@ import citizenship from "./citizenship.js";
 import media from "./media.js";
 import computing from "./computing.js";
 import creativity from "./creativity.js";
+import movies from "./movies.js";
+import music from "./music.js";
+import games from "./games.js";
+import memes from "./memes.js";
+import creators from "./creators.js";
+import science from "./science.js";
+import history from "./history.js";
+import nature from "./nature.js";
 
-export const rows = { internet, cybersecurity, ai, social, citizenship, media, computing, creativity };
+export const rows = { internet, cybersecurity, ai, social, citizenship, media, computing, creativity, movies, music, games, memes, creators, science, history, nature };
 
 export const FORMATS = {
   mc: ["Multiple choice", "Choose the correct answer"],
