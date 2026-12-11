@@ -430,6 +430,11 @@ div.rubric .score-big, .feedback-card .score-big { margin: -8px 0 0; line-height
 .fixes { margin: 0; }
 .level-why { padding: 12px 14px; border-left: 4px solid var(--signal); border-radius: var(--r-sm); background: var(--fill); }
 .level-why h3 { margin-bottom: 6px; }
+p.level-why { margin: 0; }
+.basics { display: flex; flex-direction: column; gap: 12px; }
+.basic { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 2px solid var(--line); border-radius: var(--r-md, var(--r-sm)); }
+.basic p { margin: 0; }
+.basic-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
 .storage-warn { margin: 0; padding: 12px 14px; border-radius: var(--r-sm); background: var(--wrong-soft); color: var(--ink); border-left: 4px solid var(--wrong); font-size: 0.9rem; }
 .storage-ok { font-size: 0.8rem; margin: 0; }
 
