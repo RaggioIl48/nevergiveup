@@ -47,8 +47,18 @@ const MENU = [
 const PARENT = { card: ["phrasal-verbs", "practice"], phrasal: ["phrasal-verbs", "practice"], song: ["songs", "practice"], "song-add": ["songs", "practice"], exam: ["exams", "practice"], shadow: ["shadowing", "practice"], rank: ["progress", "progress"], me: ["me", "progress"] };
 const PRACTICE = ["vocabulary", "phrasal-verbs", "speaking", "listening", "writing", "shadowing", "exams", "songs", "challenge"];
 
-const course = () => import("./views/course.js");
-const challenge = () => import("./views/challenge.js");
+// After a new version is published, a page left open asks for files that no longer exist. One reload brings the new ones.
+const lazy = (load) => async () => {
+  try { return await load(); } catch {
+    const last = Number(sessionStorage.getItem("upword-reloaded")) || 0;
+    if (!navigator.onLine || Date.now() - last < 60000) throw new Error("This screen could not load. Check your connection and try again.");
+    sessionStorage.setItem("upword-reloaded", String(Date.now()));
+    location.reload();
+    return new Promise(() => {});
+  }
+};
+const course = lazy(() => import("./views/course.js"));
+const challenge = lazy(() => import("./views/challenge.js"));
 // Pages with the menu around them.
 const PAGES = {
   home: homeView, path: pathView, practice: practiceView, progress: progressView, rank: rankView, me: meView,
@@ -61,7 +71,7 @@ const PAGES = {
 const LABS = { speaking: speakingView, listening: listeningView, exams: examsView, exam: examView, writing: writingView, songs: songsView, "song-add": songAddView, song: songView, phrasal: phrasalView, shadowing: shadowingView, shadow: shadowItemView };
 // Full screen, one thing at a time.
 const FOCUS = {
-  lesson: lessonView, diagnostic: diagnosticView,
+  lesson: async (...a) => { await course(); return lessonView(...a); }, diagnostic: diagnosticView,
   learn: async (...a) => (await course()).learnView(...a),
   review: async (...a) => (await course()).dailyReviewView(...a),
 };

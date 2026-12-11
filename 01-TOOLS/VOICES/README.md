@@ -4,7 +4,7 @@
 
 ## When to use
 
-After adding or changing any text the app reads aloud (listening-exam scripts in `content/bank/`, lesson items with `say`, phrasal-verb examples). Re-running only voices what is new or changed; untouched clips are kept.
+After adding or changing any text the app reads aloud (listening-exam scripts in `content/bank/`, lesson items with `say`, phrasal-verb examples, and the cards, classes and dialogues in `content/course/`). Re-running only voices what is new or changed; untouched clips are kept.
 
 ## Setup
 

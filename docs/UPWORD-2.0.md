@@ -62,7 +62,7 @@ El navegador recibe el catálogo (títulos y objetivos) y descarga cada bloque d
 
 ## 3. Mapa curricular
 
-Cada nivel apunta a ocho unidades. La app sólo muestra unidades terminadas.
+Cada nivel apunta a ocho unidades. La app sólo muestra unidades terminadas: el mapa es el objetivo y la sección 6 dice qué existe hoy.
 
 | Nivel | Unidades |
 |---|---|
@@ -93,3 +93,24 @@ Cada nivel apunta a ocho unidades. La app sólo muestra unidades terminadas.
 4. Las opciones incorrectas de las frases con hueco se eligen a mano, para que ninguna sea también válida.
 5. La IA personaliza y corrige producción. No escribe ni modifica el contenido base.
 6. `npm test` rechaza fichas incompletas, identificadores repetidos, respuestas que no se corrigen a sí mismas y lecciones sin explicación.
+
+## 6. Qué contenido existe hoy
+
+| Nivel | Unidades nuevas (lecciones) | Lecciones originales |
+|---|---|---|
+| A1 | First conversations (6) | 0 |
+| A2 | Everyday phrasal verbs (3) · Make or do? (1) | 9 |
+| B1 | Phrasal verbs for real life (7) · Make, do and money (2) · False friends (2) · Say it like a friend (2) | 9 |
+| B2 | Phrasal verbs with attitude (3) · Idioms with a picture (2) | 12 |
+| C1 | Nuance and stance (2) | 0 |
+| C2 | Irony and understatement (2) | 0 |
+
+Son 32 lecciones nuevas, 66 fichas y 76 conceptos con seguimiento. A1, C1 y C2 están empezados, no completos: cada uno tiene una sola unidad.
+
+## 7. Cómo agregar contenido
+
+**Una ficha** (phrasal verb, colocación, idiom o expresión): agregar una entrada en `content/course/phrasals.js` o `content/course/vocab.js` copiando una existente, y sumar su identificador a una lección en `content/course/index.js`. Las actividades se generan solas.
+
+**Una lección de gramática**: agregarla en `content/course/classes.js` con su explicación y sus actividades escritas a mano.
+
+Después, `npm test` valida todo y `npm run generate` en `01-TOOLS/VOICES` graba las voces que falten. Los identificadores publicados no se cambian: el avance de las personas está guardado con ellos.

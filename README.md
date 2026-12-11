@@ -1,13 +1,17 @@
 # Upword
 
-Plataforma de inglés (B1 → B2, orientada a TOEFL/similares) para un grupo de amigos. Mobile-first, instalable como PWA. Habla y escucha son lo principal; la escritura se hace a mano.
+Plataforma de inglés (A1 → C2) para un grupo de amigos. Mobile-first, instalable como PWA. Habla y escucha son lo principal; la escritura se hace a mano.
 
 ## Qué incluye
 
 - Diagnóstico adaptativo (20 preguntas) que estima tu nivel y coloca tu punto de partida.
-- A2→B2 route: 10 units / 30 lessons, each drawing 8 random items from a pool of 24 (720 exercises), mostly production tasks (mastery = 80 % first try). The whole app is in English.
+- Ruta por niveles de A1 a C2. Cada lección explica primero y después hace practicar, recordar y producir. Las 30 lecciones originales siguen disponibles, ahora con la regla antes de las preguntas.
+- Fichas de phrasal verbs (un significado por ficha), colocaciones, idioms, expresiones y falsos amigos.
+- Daily Review: repaso espaciado por concepto, según lo que cada persona recuerda.
+- English Challenge: partidas individuales por categoría (diez preguntas, contrarreloj o tres vidas) con preguntas de las lecciones.
+- Cómo funciona por dentro, qué contenido hay y cómo agregar una lección: [docs/UPWORD-2.0.md](docs/UPWORD-2.0.md).
 - Labs: 120 speaking prompts (IELTS Parts 1-3 and TOEFL independent, integrated and interview formats), 14 listening clips with real human voices (LibriSpeech / LibriVox readers, CC BY 4.0, openslr.org/12), 18 handwriting prompts.
-- Repaso espaciado de errores, laboratorios de speaking, listening y writing a mano.
+- Laboratorios de speaking, listening y writing a mano.
 - Cuentas por código de invitación, racha, meta diaria, XP y ranking semanal.
 
 ## Ejecutar en local
@@ -71,7 +75,7 @@ Las contraseñas se guardan cifradas (scrypt con sal): nadie puede leerlas, ni e
 ## Límites conocidos
 
 - La escritura a mano no se reconoce automáticamente: escribes en papel, transcribes y recibes feedback basado en reglas. No es una nota oficial.
-- La puntuación se calcula en el cliente para dar respuesta instantánea; no es a prueba de trampas (pensado para un grupo de confianza).
+- Las lecciones nuevas, Daily Review y English Challenge se corrigen en el servidor. Las 30 lecciones originales, los exámenes y las canciones se siguen puntuando en el navegador.
 - Todo el contenido es original; no usa material de TOEFL.
 - Reconocimiento de voz y TTS dependen del navegador (mejor en Chrome/Android y Safari iOS).
 
