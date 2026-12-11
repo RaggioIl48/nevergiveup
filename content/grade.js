@@ -48,6 +48,7 @@ export function grade(item, response) {
   switch (item.kind) {
     case "choice":
     case "listen":
+    case "dialogue":
     case "read":
     case "fix":
       return Number.isInteger(response) && response === item.a;
