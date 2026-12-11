@@ -118,7 +118,7 @@ export function listen({ onText, onConfidence, onEnd, onError, continuous = fals
   rec.interimResults = true;
   rec.onresult = (event) => {
     const results = Array.from(event.results);
-    onText(results.map((r) => r[0].transcript).join(" "));
+    onText(results.map((r) => r[0].transcript).join(" "), { final: results.every((r) => r.isFinal || !r[0].transcript.trim()) });
     onConfidence?.(results.filter((r) => r.isFinal).map((r) => r[0].confidence).filter((c) => c > 0));
   };
   rec.onerror = (event) => { if (event.error !== "no-speech" && event.error !== "aborted") onError?.(event.error); };

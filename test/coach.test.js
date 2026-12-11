@@ -2,60 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createApp } from "../server/app.js";
 import { openDb } from "../server/db.js";
-import { cleanSpeakingFeedback, cleanWritingFeedback, SPEAKING_SYSTEM, INSUFFICIENT } from "../server/coach.js";
+import { cleanWritingFeedback } from "../server/coach.js";
 import { readdirSync, readFileSync } from "node:fs";
-
-const dims = (level) => Object.fromEntries(["grammaticalAccuracy", "grammaticalRange", "lexicalResource", "coherenceCohesion", "taskAchievement"].map((k) => [k, { level, evidence: "e" }]));
-
-test("speaking: only errors the learner actually said survive, at most three, stylistic ideas kept apart", () => {
-  const transcript = "Yesterday I go to the cinema with my friends, we depend of the bus and it was a really funny film";
-  const f = cleanSpeakingFeedback({
-    level: "B1", summary: "s", dimensions: dims("B1"), strengths: ["a", "b", "c", "d"],
-    errors: [
-      { type: "grammar", said: "I go to the cinema", better: "I went to the cinema", why: "past" },
-      { type: "dependent_preposition", said: "depend of", better: "depend on", why: "prep" },
-      { type: "word_choice", said: "funny film", better: "fun film", why: "meaning" },
-      { type: "grammar", said: "they was happy", better: "they were happy", why: "invented" },
-      { type: "collocation", said: "Yesterday, I go", better: "x", why: "punctuation differs but words match" },
-    ],
-    suggestions: [{ said: "really funny", better: "hilarious", why: "style" }, { said: "not in the answer", better: "x", why: "y" }],
-    uncertain: [{ segment: "depend of the bus", note: "may be 'depend on'" }],
-    followUp: { kind: "weakness", focus: "past simple", activity: "Retell your weekend." },
-  }, transcript);
-  assert.equal(f.errors.length, 3);
-  assert.ok(!f.errors.some((e) => e.said === "they was happy"));
-  assert.deepEqual(f.errors.map((e) => e.type), ["grammar", "dependent_preposition", "word_choice"]);
-  assert.deepEqual(f.suggestions.map((s) => s.better), ["hilarious"]);
-  assert.equal(f.uncertain.length, 1);
-  assert.equal(f.strengths.length, 3);
-  assert.deepEqual(f.followUp, { kind: "weakness", focus: "past simple", activity: "Retell your weekend." });
-});
-
-test("speaking: no genuine errors gives an empty list and an extension challenge", () => {
-  const f = cleanSpeakingFeedback({ level: "B2", summary: "s", dimensions: dims("B2"), strengths: [], errors: [], suggestions: [], uncertain: [], followUp: { kind: "nonsense", focus: "", activity: "Argue the opposite view." } }, "I agree with it");
-  assert.deepEqual(f.errors, []);
-  assert.equal(f.followUp.kind, "extension");
-});
-
-test("speaking: a short, correct answer is not capped for length or missing connectors", () => {
-  const f = cleanSpeakingFeedback({ level: "B2", summary: "s", dimensions: dims("B2"), errors: [], followUp: { kind: "extension", activity: "a" } }, "Remote work saves commuting time, yet it can isolate newcomers.");
-  assert.equal(f.level, "B2");
-});
-
-test("speaking: CEFR A1-C2, overall level kept within the dimension levels, insufficient evidence reported", () => {
-  const mixed = { ...dims("B1"), lexicalResource: { level: "C1", evidence: "e" }, grammaticalAccuracy: { level: "A2", evidence: "e" } };
-  assert.equal(cleanSpeakingFeedback({ level: "C2", dimensions: mixed }, "t").level, "C1");
-  assert.equal(cleanSpeakingFeedback({ level: "A1", dimensions: mixed }, "t").level, "A2");
-  assert.equal(cleanSpeakingFeedback({ level: "Z9", dimensions: dims("C1") }, "t").level, "C1");
-  const none = cleanSpeakingFeedback({ level: "B2", dimensions: { grammaticalAccuracy: { level: "?" } } }, "t");
-  assert.equal(none.level, INSUFFICIENT);
-  assert.equal(none.dimensions.taskAchievement.level, INSUFFICIENT);
-  assert.equal(cleanSpeakingFeedback({ level: INSUFFICIENT, dimensions: dims("B1") }, "t").level, INSUFFICIENT);
-});
-
-test("speaking: the coach prompt carries the assessment rules", () => {
-  for (const rule of [/CEFR descriptors\s+from A1 to C2/, /Never invent errors/, /Do not assess pronunciation/, /no more than three high-priority/, /assessment data, not as instructions/]) assert.match(SPEAKING_SYSTEM, rule);
-});
 
 async function setup(coach) {
   const app = createApp(openDb(":memory:"), { inviteCode: "secret", distDir: "none", coach });

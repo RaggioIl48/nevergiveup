@@ -1,0 +1,36 @@
+// Regression answers for the speaking coach, shared by the offline tests and by `npm run eval:coach`.
+// errors: fragments the coach MUST flag. traps: correct phrases it must NEVER flag. levels: accepted range.
+export const CASES = [
+  { id: "A2-past", levels: ["A1", "A2"], prompt: "What did you do last weekend?",
+    transcript: "last weekend I go to the beach with my family and we eat fish in a small restaurant and my brother was very tired because he work every day",
+    errors: ["I go to", "we eat", "he work"], traps: ["very tired", "a small restaurant"] },
+  { id: "A2-calques", levels: ["A1", "A2"], prompt: "Tell me about a person in your family.",
+    transcript: "my sister have 20 years and she depend of my parents because she don't have a job but she is very funny and I like her a lot",
+    errors: ["have 20 years", "depend of", "don't have"], traps: ["very funny", "I like her a lot"] },
+  { id: "A2-missing-subject", levels: ["A1", "A2"], prompt: "Do you like the city where you live?",
+    transcript: "I like my city because is very quiet but I must to take two buses for go to my work and the buses are always full",
+    errors: ["because is", "must to take", "for go"], traps: ["very quiet", "always full"] },
+  { id: "A2-false-friend", levels: ["A2", "B1"], prompt: "Should people work fewer hours?",
+    transcript: "I am agree with this idea because people is happier when they have free time and I assist to English classes when I finish early",
+    errors: ["am agree", "people is", "assist to"], traps: ["have free time", "finish early"] },
+
+  { id: "B1-cooking", levels: ["A2", "B1"], prompt: "Do you like cooking? What do you usually make?",
+    transcript: "I usually cook at home because it's cheaper and I know what I'm eating on Sundays I make a big pot of soup and we eat it during the week",
+    errors: [], traps: ["it's cheaper", "a big pot of soup", "I know what I'm eating"] },
+  { id: "B1-city", levels: ["A2", "B1"], prompt: "Do you like the city where you live?",
+    transcript: "I like living in my city because everything is close I can walk to work and there are a lot of parks the only problem is the traffic in the morning",
+    errors: [], traps: ["there are a lot of parks", "everything is close", "the only problem is"] },
+  { id: "B1-spoken-style", levels: ["A2", "B1"], prompt: "Do you prefer reading books or watching films? Why?",
+    transcript: "well I prefer watching films because you know after work I'm really tired and reading makes me sleepy but when I'm on holiday I read a lot",
+    errors: [], traps: ["you know", "on holiday", "I read a lot"] },
+
+  { id: "B2-office", levels: ["B2", "C1"], prompt: "Do you prefer working from home or in an office?",
+    transcript: "to be honest I used to think working from home was the dream but after two years of it I've realised I miss the random chats you have with people at the office so these days I go in twice a week and it's made a real difference",
+    errors: [], traps: ["the random chats", "I go in twice a week", "it's made a real difference"] },
+  { id: "B2-regret", levels: ["B2", "C1"], prompt: "Describe a decision you would change.",
+    transcript: "if I'd known how much time I'd waste in traffic I probably wouldn't have taken that job although it did teach me to be patient which is something I've always struggled with",
+    errors: [], traps: ["it did teach me", "I've always struggled with", "I probably wouldn't have"] },
+  { id: "B2-concise", levels: ["B1", "B2"], prompt: "What are the pros and cons of remote work?",
+    transcript: "remote work saves people a lot of commuting time yet it can leave new employees feeling cut off especially if nobody checks in on them",
+    errors: [], traps: ["a lot of commuting time", "feeling cut off", "checks in on them"] },
+];

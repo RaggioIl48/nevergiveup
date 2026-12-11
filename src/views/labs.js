@@ -2,6 +2,7 @@ import { api } from "../api.js";
 import { h, mount, toast } from "../dom.js";
 import { icon } from "../icons.js";
 import { speak, stopSpeaking, listen, canListen } from "../audio.js";
+import { createDictation } from "../dictation.js";
 import { speakingPrompts, writingPrompts } from "../../content/labs.js";
 import { evaluateSpeaking } from "../../content/speaking-eval.js";
 import { evaluateWriting } from "../writing-eval.js";
@@ -51,8 +52,9 @@ export async function speakingView(root, ctx) {
   const poolFor = (m) => (m === "all" ? speakingPrompts : speakingPrompts.filter((p) => (m === "exam" ? p.exam : p.exam === m)));
   let prompt = pick(poolFor(mode));
   let timer = null;
-  let rec = null;
-  const cleanup = () => { clearInterval(timer); rec?.stop(); rec = null; };
+  let dictation = null;
+  let visit = 0; // bumps when the prompt changes or the page is left, so a transcript still settling is dropped
+  const cleanup = () => { visit += 1; clearInterval(timer); dictation?.cancel(); dictation = null; };
   window.addEventListener("hashchange", cleanup, { once: true });
 
   const render = () => {
@@ -77,22 +79,27 @@ export async function speakingView(root, ctx) {
         rubricBox.hidden = false;
         return;
       }
-      const fixList = (items, tagged) => h("ul", { class: "fixes" }, items.map((f) => h("li", {},
-        tagged ? h("span", { class: "fix-type" }, ERROR_TYPE[f.type] || "Grammar") : "",
+      const errors = r.grammatical_errors || [];
+      const ideas = r.optional_level_up || [];
+      const fixList = (items) => h("ul", { class: "fixes" }, items.map((f) => h("li", {},
+        h("span", { class: "fix-type" }, ERROR_TYPE[f.type] || "Grammar"),
         h("span", { class: "fix-said" }, `“${f.said}”`), h("span", { class: "fix-better" }, f.better), h("small", {}, f.why))));
       const follow = r.followUp?.activity ? h("p", { class: "tip-box" }, h("b", {}, r.followUp.kind === "weakness" ? "Practise next" : "Extension challenge"),
         r.followUp.focus ? ` (${r.followUp.focus})` : "", `: ${r.followUp.activity}`) : "";
       rubricBox.replaceChildren(
         h("h2", {}, r.level === INSUFFICIENT ? "Not enough evidence to estimate a level" : `Level shown in this answer: ${r.level}`),
+        r.evidence === "limited" && r.level !== INSUFFICIENT ? h("p", { class: "muted evidence-note" }, "This is the highest level your words clearly show here. A fuller answer could show more.") : "",
         r.summary ? h("p", {}, r.summary) : "",
+        errors.length ? "" : h("p", { class: "feedback-ok" }, icon("Check", 20), h("b", {}, r.uncertain?.length ? "No clear errors found. Some words may have been misheard" : "No errors found in this answer")),
+        errors.length ? h("div", {}, h("h3", {}, "Priority corrections"), fixList(errors)) : "",
         r.phrasal ? phrasalResult(r.phrasal) : "",
         h("dl", { class: "dimensions" }, Object.entries(DIMENSION).flatMap(([k, label]) => [
           h("dt", {}, label, h("b", {}, levelText(r.dimensions?.[k]?.level))),
           h("dd", {}, r.dimensions?.[k]?.evidence || ""),
         ])),
         r.strengths?.length ? h("div", {}, h("h3", {}, "What worked"), h("ul", { class: "notes" }, r.strengths.map((s) => h("li", {}, s)))) : "",
-        h("div", {}, h("h3", {}, "Priority corrections"), r.errors?.length ? fixList(r.errors, true) : h("p", { class: "muted" }, "No genuine errors found in this answer.")),
-        r.suggestions?.length ? h("div", {}, h("h3", {}, "Optional style ideas"), fixList(r.suggestions, false)) : "",
+        ideas.length ? h("details", { class: "level-up" }, h("summary", {}, `Already correct: other ways to say it (${ideas.length})`, icon("ChevronRight", 18)),
+          h("ul", { class: "ideas" }, ideas.map((s) => h("li", {}, h("span", {}, `“${s.said}”`), h("b", {}, `You could also say: “${s.also}”`), h("small", {}, s.why))))) : "",
         r.uncertain?.length ? h("div", { class: "level-why" }, h("h3", {}, "Possibly misheard by the recognizer"), h("ul", { class: "notes" },
           r.uncertain.map((u) => h("li", {}, `“${u.segment}”${u.note ? ` — ${u.note}` : ""}`))), h("small", {}, "These parts were not counted against you. Edit the transcript and press Review again if they are wrong.")) : "",
         follow,
@@ -101,13 +108,28 @@ export async function speakingView(root, ctx) {
     };
 
     const finish = async () => {
-      cleanup();
+      clearInterval(timer);
       phase = "analysing";
       clockEl.textContent = "Done";
       main.disabled = true;
       const spoken = Math.max(1, prompt.time - Math.max(0, seconds));
+      // The recognizer corrects its last words after it stops. Only that final text is sent on its own.
+      let confirmed = true;
+      if (dictation) {
+        const mine = visit;
+        info.textContent = "Finishing your transcript…";
+        ({ final: confirmed } = await dictation.stop());
+        if (mine !== visit) return;
+        dictation = null;
+      }
       const text = transcript.value.trim();
-      if (text.split(/\s+/).filter(Boolean).length < 8) {
+      const enough = text.split(/\s+/).filter(Boolean).length >= 8;
+      if (enough && !confirmed) {
+        info.textContent = "Your browser did not confirm the whole transcript. Check it, fix anything missing, then press Review.";
+        main.disabled = false; main.textContent = "Review"; phase = "review";
+        return;
+      }
+      if (!enough) {
         info.textContent = canListen ? "Not enough speech was captured. Check the microphone, or type what you said in the box and press Review." : "Type what you said in the box, then press Review.";
         main.disabled = false; main.textContent = "Review"; phase = "review";
         return;
@@ -134,7 +156,15 @@ export async function speakingView(root, ctx) {
       clockEl.textContent = clock(seconds);
       main.textContent = "Finish";
       info.textContent = "Speak now, in English.";
-      if (canListen) rec = listen({ continuous: true, onText: (t) => { transcript.value = t; }, onConfidence: (c) => { confidences = c; }, onError: () => { info.textContent = "Allow microphone access so the platform can score you."; } });
+      if (canListen) {
+        dictation = createDictation({
+          listen,
+          onText: (t) => { transcript.value = t; },
+          onConfidence: (c) => { confidences = c; },
+          onError: (reason) => { info.textContent = ["not-allowed", "service-not-allowed", "audio-capture"].includes(reason) ? "Allow microphone access so the platform can score you." : "Speech recognition stopped. Keep speaking, then add the missing words in the box."; },
+        });
+        dictation.start();
+      }
       timer = setInterval(() => { seconds -= 1; clockEl.textContent = clock(Math.max(0, seconds)); if (seconds <= 0) finish(); }, 1000);
     };
 

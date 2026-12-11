@@ -7,7 +7,8 @@
     "dev": "concurrently -k \"node --watch server/index.js\" \"vite\"",
     "build": "vite build",
     "start": "node server/index.js",
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test \"test/*.test.js\"",
+    "eval:coach": "node --env-file-if-exists=.env scripts/eval-coach.js"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.2.0",

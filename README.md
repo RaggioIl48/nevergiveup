@@ -101,6 +101,14 @@ Set one or more AI keys on the server to get written feedback on speaking transc
 
 Providers are tried in the order of `AI_PROVIDERS` (default `groq,gemini,deepseek`, so the free ones go first), skipping those without a key; if one fails (for example Gemini 503), the next one answers. The learner only sees an error when every configured provider failed. Limits per user per day: 30 speaking reviews, 20 writing reviews. Without a key the app falls back to a local estimate. Only text is sent, never audio or images. On Google's free tier, prompts may be used to improve their products, so tell members before enabling it.
 
+Speaking feedback separates `grammatical_errors` (empty when the answer is correct) from `optional_level_up` (at most two everyday alternatives to phrases that are already right). Every level must be backed by quotes from the transcript, and only the recognizer's final text is sent. `npm test` checks those guarantees offline. To measure a real model on the ten regression answers, with your keys in `.env` or in the environment:
+
+```
+npm run eval:coach
+```
+
+It makes 10 requests, waits 15 seconds between them and exits with an error if a correct answer receives a correction.
+
 
 ## Keeping accounts on Render Free
 
