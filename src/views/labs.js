@@ -40,6 +40,16 @@ function phrasalResult(p, kind = "Bonus") {
 const INSUFFICIENT = "insufficient_evidence";
 const DIMENSION = { grammaticalAccuracy: "Grammatical accuracy", grammaticalRange: "Grammatical range", lexicalResource: "Lexical resource", coherenceCohesion: "Coherence and cohesion", taskAchievement: "Task achievement" };
 const ERROR_TYPE = { grammar: "Grammar", word_choice: "Word choice", collocation: "Collocation", dependent_preposition: "Dependent preposition" };
+const plainWords = (s) => (String(s).toLowerCase().replace(/\u2019/g, "'").match(/[a-z0-9']+/g) || []).join(" ");
+const PATTERN = { occasional: "Occasional", repeated: "Repeated", systematic: "Frequent", persistent: "Frequent" };
+// Elementary grammar that comes back more than once: what was said, the rule and something to practise.
+const basicsBox = (b) => {
+  const list = (b?.structures || []).filter((s) => b.capped || s.pattern !== "occasional").slice(0, 3);
+  return list.length ? h("section", { class: "basics" }, h("h3", {}, "Basic grammar to fix first"), list.map((s) => h("div", { class: "basic" },
+    h("p", { class: "basic-head" }, h("b", {}, s.name), h("span", { class: "fix-type" }, `${PATTERN[s.pattern]}: ${s.wrong} of ${s.wrong + s.right} uses`)),
+    h("ul", { class: "fixes" }, s.errors.map((e) => h("li", {}, h("span", { class: "fix-said" }, `“${e.said}”`), h("span", { class: "fix-better" }, e.better)))),
+    h("p", {}, s.rule), h("p", { class: "muted", lang: "es" }, s.es), h("p", {}, h("b", {}, "Exercise: "), s.practice)))) : "";
+};
 const levelText = (l) => (!l || l === INSUFFICIENT ? "Not enough evidence" : l);
 
 // A concept from the course can be the target of a Speaking or Writing task.
@@ -87,24 +97,29 @@ export async function speakingView(root, ctx, concept) {
         rubricBox.hidden = false;
         return;
       }
-      const errors = r.grammatical_errors || [];
+      const basics = basicsBox(r.basic_grammar);
+      const shown = basics ? r.basic_grammar.structures.filter((s) => r.basic_grammar.capped || s.pattern !== "occasional").slice(0, 3).flatMap((s) => s.errors.map((e) => ` ${plainWords(e.said)} `)) : [];
+      // One error, one place: what the basics box already explains is not repeated below it.
+      const errors = (r.grammatical_errors || []).filter((e) => !shown.some((s) => s.includes(` ${plainWords(e.said)} `) || ` ${plainWords(e.said)} `.includes(s)));
       const ideas = r.optional_level_up || [];
       const fixList = (items) => h("ul", { class: "fixes" }, items.map((f) => h("li", {},
         h("span", { class: "fix-type" }, ERROR_TYPE[f.type] || "Grammar"),
-        h("span", { class: "fix-said" }, `“${f.said}”`), h("span", { class: "fix-better" }, f.better), h("small", {}, f.why))));
+        h("span", { class: "fix-said" }, `“${f.said}”`), h("span", { class: "fix-better" }, f.better), h("small", {}, f.rule ? h("b", {}, `${f.rule}. `) : "", f.why))));
       const follow = r.followUp?.activity ? h("p", { class: "tip-box" }, h("b", {}, r.followUp.kind === "weakness" ? "Practise next" : "Extension challenge"),
         r.followUp.focus ? ` (${r.followUp.focus})` : "", `: ${r.followUp.activity}`) : "";
       rubricBox.replaceChildren(
         h("h2", {}, r.level === INSUFFICIENT ? "Not enough evidence to estimate a level" : `Level shown in this answer: ${r.level}`),
-        r.evidence === "limited" && r.level !== INSUFFICIENT ? h("p", { class: "muted evidence-note" }, "This is the highest level your words clearly show here. A fuller answer could show more.") : "",
+        r.evidence === "limited" && r.level !== INSUFFICIENT && !r.level_reason ? h("p", { class: "muted evidence-note" }, "This is the highest level your words clearly show here. A fuller answer could show more.") : "",
+        r.level_reason ? h("p", { class: "level-why" }, r.level_reason) : "",
         r.summary ? h("p", {}, r.summary) : "",
-        errors.length ? "" : h("p", { class: "feedback-ok" }, icon("Check", 20), h("b", {}, r.uncertain?.length ? "No clear errors found. Some words may have been misheard" : "No errors found in this answer")),
-        errors.length ? h("div", {}, h("h3", {}, "Priority corrections"), fixList(errors)) : "",
+        basics,
+        errors.length || basics ? "" : h("p", { class: "feedback-ok" }, icon("Check", 20), h("b", {}, r.uncertain?.length ? "No clear errors found. Some words may have been misheard" : "No errors found in this answer")),
+        errors.length ? h("div", {}, h("h3", {}, basics ? "Other corrections" : "Priority corrections"), fixList(errors)) : "",
         r.phrasal ? phrasalResult(r.phrasal) : "",
         r.target ? targetResult(r.target) : "",
         h("dl", { class: "dimensions" }, Object.entries(DIMENSION).flatMap(([k, label]) => [
           h("dt", {}, label, h("b", {}, levelText(r.dimensions?.[k]?.level))),
-          h("dd", {}, r.dimensions?.[k]?.evidence || ""),
+          h("dd", {}, r.dimensions?.[k]?.lowered ? "Lowered because of the repeated basic errors above." : r.dimensions?.[k]?.evidence || ""),
         ])),
         r.strengths?.length ? h("div", {}, h("h3", {}, "What worked"), h("ul", { class: "notes" }, r.strengths.map((s) => h("li", {}, s)))) : "",
         ideas.length ? h("details", { class: "level-up" }, h("summary", {}, `Already correct: other ways to say it (${ideas.length})`, icon("ChevronRight", 18)),

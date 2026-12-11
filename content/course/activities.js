@@ -154,7 +154,17 @@ const NOT_NEW_CLAUSE = "(?!(?:but|so|then|because|when) |(?:and|or) (?:get|gets|
 const IRREGULAR = { do: ["did", "done", "does"], get: ["got", "gotten"], make: ["made"], break: ["broke", "broken"], take: ["took", "taken"], realise: ["realize", "realized", "realizes", "realizing"] };
 
 // Did the learner use the target, in any tense, also with words in the middle ("pick my sister up")?
+// Words of English Challenge: any of their words may change its ending, and an object may go in the middle.
+const DIGITAL_FORMS = { come: ["came"], go: ["went", "gone", "goes"], fall: ["fell", "fallen"], keep: ["kept"], draw: ["drew", "drawn"], stand: ["stood"] };
+const endings = (w) => [w, `${w}s`, `${w}es`, `${w}d`, `${w}ed`, `${w}ing`, `${w.replace(/e$/, "")}ing`, `${w}${w.at(-1)}ing`, `${w}${w.at(-1)}ed`, w.replace(/y$/, "ies"), w.replace(/y$/, "ied"), ...(DIGITAL_FORMS[w] || [])];
+function usesDigital(said, card) {
+  const words = loose(card.term).split(" ").filter((w) => !["a", "an", "the"].includes(w));
+  const between = card.type === "word" ? " " : " (?:(?!(?:and|but|then|in|out|up|down|on|off) )[a-z0-9']+ ){0,4}?";
+  return new RegExp(` ${words.map((w) => `(?:${endings(w).join("|")})`).join(between)} `).test(said);
+}
+
 export function usesTarget(text, card) {
+  if (card.digital) return usesDigital(` ${loose(text)} `, card);
   const said = ` ${loose(text)} `;
   const forms = card.ex.flatMap(([, s]) => [marked(s)]);
   const base = card.term.split(" ");

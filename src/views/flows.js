@@ -50,12 +50,12 @@ export async function lessonView(root, ctx, id) {
 
 export async function diagnosticView(root, ctx) {
   mount(root, h("main", { class: "intro" },
-    h("h1", {}, "Level check"),
+    h("h1", {}, "Quick check"),
     h("p", {}, `${DIAGNOSTIC_LENGTH} adaptive questions: get one right and they get harder. Answers are revealed at the end.`),
-    h("p", { class: "muted" }, "Covers grammar, vocabulary, reading, and listening. Choose your best answer. If you have no idea, pick any option and continue."),
+    h("p", { class: "muted" }, "It gives you a provisional level from grammar, vocabulary, reading and listening. Choose your best answer. If you have no idea, pick any option and continue."),
     h("div", { class: "stack" },
       h("button", { class: "key key-primary wide", type: "button", id: "go" }, "Start"),
-      h("a", { class: "key key-quiet wide", href: "#/home" }, "Not now"))));
+      h("a", { class: "key key-quiet wide", href: "#/diagnostic" }, "See the full level test"))));
   document.getElementById("go").addEventListener("click", () => {
     const source = diagnosticSource(diagnostic, DIAGNOSTIC_LENGTH);
     runPlayer({
@@ -66,7 +66,7 @@ export async function diagnosticView(root, ctx) {
           await ctx.refresh();
           resultScreen(root, {
             title: `Your estimated level: ${res.level}`,
-            lines: ["This is an estimate, not an official score.", "Every level up to yours is now open, so you can start there or go back to fill gaps."],
+            lines: ["This is a provisional estimate. The full level test also measures your writing and speaking.", "Every level up to yours is now open, so you can start there or go back to fill gaps."],
             primary: h("a", { class: "key key-primary wide", href: "#/path" }, "View my path"),
           });
         } catch (e) {

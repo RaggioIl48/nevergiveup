@@ -17,15 +17,15 @@ export class FakeElement {
   click() { return Promise.all((this.events.click || []).map((fn) => fn({ currentTarget: this, preventDefault() {} }))); }
 }
 
-export function installFakeDom({ Recognition, fetch }) {
+export function installFakeDom({ Recognition, speechSynthesis, fetch }) {
   const body = new FakeElement("body");
   body.classList = { add() {}, remove() {} };
   const define = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
-  const make = (tag) => { const e = new FakeElement(tag); e.classList = { add() {}, remove() {}, toggle() {} }; return e; };
+  const make = (tag) => { const e = new FakeElement(tag); e.classList = { add() {}, remove() {}, toggle() {} }; if (tag === "template") e.content = { firstElementChild: make("svg") }; return e; };
   define("Node", FakeElement);
   define("document", { body, createElement: make, createElementNS: (_, tag) => make(tag), createTextNode: (text) => { const e = make("#text"); e.textContent = text; return e; }, querySelector: () => null });
   const listeners = {};
-  define("window", { SpeechRecognition: Recognition, addEventListener: (type, fn) => { (listeners[type] ??= []).push(fn); } });
+  define("window", { SpeechRecognition: Recognition, speechSynthesis, scrollTo() {}, addEventListener: (type, fn) => { (listeners[type] ??= []).push(fn); }, removeEventListener: (type, fn) => { listeners[type] = (listeners[type] || []).filter((f) => f !== fn); } });
   define("localStorage", { getItem: () => null, setItem() {} });
   define("fetch", fetch);
   return { root: make("div"), fire: (type) => (listeners[type] || []).splice(0).forEach((fn) => fn()) };

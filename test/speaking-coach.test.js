@@ -99,7 +99,9 @@ for (const c of CASES) {
     assert.deepEqual(f.grammatical_errors.map((e) => e.said), c.errors);
     assert.deepEqual(f.optional_level_up, []);
     assert.equal(f.level, "B1");
-    assert.equal(f.followUp.kind, "extension");
+    // The advice follows a basic error that really is repeated, never the model's invented target.
+    assert.equal(f.followUp.kind, f.basic_grammar.pattern === "repeated" ? "weakness" : "extension");
+    assert.doesNotMatch(f.followUp.activity, /formal/);
   });
 }
 

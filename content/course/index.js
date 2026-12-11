@@ -4,6 +4,7 @@ import { phrasals } from "./phrasals.js";
 import { vocab } from "./vocab.js";
 import { classes, grammarConcepts } from "./classes.js";
 import { cardsOf, activitiesFor } from "./activities.js";
+import { digitalCards, digitalConcepts, digitalItems } from "../digital/words.js";
 
 export const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 export const STAGES = ["learn", "understand", "guided", "context", "recall", "produce"];
@@ -119,20 +120,27 @@ export const units = plan.map((unit) => {
 export const concepts = new Map([
   ...cards.map((c) => [c.id, { id: c.id, type: c.type, term: c.term, def: c.def, es: c.es, level: c.level, entry: c.entry }]),
   ...grammarConcepts.map((c) => [c.id, c]),
+  // Words of English Challenge. They have no lesson: they enter the review from a round or from the library.
+  ...digitalConcepts.map((c) => [c.id, c]),
 ]);
 
 export const items = new Map();
 for (const list of byCard.values()) for (const a of list) items.set(a.id, a);
 for (const lesson of lessons.values()) for (const s of STAGES.slice(1)) for (const a of lesson.stages[s]) if (!items.has(a.id)) items.set(a.id, a);
+for (const a of digitalItems) items.set(a.id, a);
 
 export const itemsByConcept = new Map();
 for (const a of items.values()) itemsByConcept.set(a.concept, [...(itemsByConcept.get(a.concept) || []), a]);
 
 export const lessonItems = (lesson) => STAGES.slice(1).flatMap((s) => lesson.stages[s]);
-export const cardById = (id) => cardIndex.get(id) || null;
+const digitalCard = new Map(digitalCards.map((c) => [c.id, c]));
+export const cardById = (id) => cardIndex.get(id) || digitalCard.get(id) || null;
+export const libraryCards = [...cards, ...digitalCards];
 
 // Full cards grouped by entry: every meaning of one phrasal verb together.
 export function entryDetail(entry) {
+  const word = digitalCard.get(entry);
+  if (word) return { entry, term: word.term, type: word.type, digital: true, senses: [{ id: word.id, kind: word.type, level: word.level, term: word.term, def: word.def, es: word.es, examples: word.ex.map(([, text]) => ({ text })) }] };
   const list = cards.filter((c) => c.entry === entry);
   if (!list.length) return null;
   return { entry, term: list[0].term, type: list[0].type, note: notes.get(entry)?.note, compare: notes.get(entry)?.compare, senses: list.map(cardPanel) };

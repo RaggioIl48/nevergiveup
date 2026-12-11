@@ -1,0 +1,41 @@
+// Public pages where a learner can check a fact. Only facts that could be disputed or could change carry one.
+const wiki = (page, name = page.replaceAll("_", " ")) => [`Wikipedia: ${name}`, `https://en.wikipedia.org/wiki/${page}`];
+const list = {
+  web: wiki("World_Wide_Web"),
+  howweb: ["MDN: How the web works", "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works"],
+  cookies: ["MDN: Using HTTP cookies", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies"],
+  https: wiki("HTTPS"),
+  arpanet: wiki("ARPANET"),
+  email: ["Internet Hall of Fame: Raymond Tomlinson", "https://www.internethalloffame.org/inductee/raymond-tomlinson/"],
+  cables: ["TeleGeography: Submarine cable FAQs", "https://www2.telegeography.com/submarine-cable-faqs-frequently-asked-questions"],
+  neutrality: wiki("Net_neutrality"),
+  passwords: ["CISA: Use strong passwords", "https://www.cisa.gov/secure-our-world/use-strong-passwords"],
+  phishing: ["CISA: Recognize and report phishing", "https://www.cisa.gov/secure-our-world/recognize-and-report-phishing"],
+  mfa: ["CISA: Turn on multifactor authentication", "https://www.cisa.gov/secure-our-world/turn-mfa"],
+  nist: ["NIST SP 800-63B: Authentication", "https://pages.nist.gov/800-63-4/sp800-63b.html"],
+  ransomware: ["CISA: Ransomware FAQs", "https://www.cisa.gov/stopransomware/ransomware-faqs"],
+  deepfake: wiki("Deepfake"),
+  turing: wiki("Turing_test"),
+  halting: wiki("Halting_problem"),
+  aiact: ["EU AI Act, article 50", "https://artificialintelligenceact.eu/article/50/"],
+  airmf: ["NIST: AI Risk Management Framework", "https://www.nist.gov/itl/ai-risk-management-framework"],
+  influencers: wiki("Influencer_marketing"),
+  streisand: wiki("Streisand_effect"),
+  bubble: wiki("Filter_bubble"),
+  erasure: ["GDPR, article 17: Right to erasure", "https://gdpr-info.eu/art-17-gdpr/"],
+  consent: ["GDPR, article 7: Conditions for consent", "https://gdpr-info.eu/art-7-gdpr/"],
+  cc: ["Creative Commons: About the licences", "https://creativecommons.org/share-your-work/cclicenses/"],
+  copyright: ["US Copyright Office: General FAQs", "https://www.copyright.gov/help/faq/faq-general.html"],
+  a11y: ["W3C: Introduction to web accessibility", "https://www.w3.org/WAI/fundamentals/accessibility-intro/"],
+  disinfo: wiki("Disinformation"),
+  bug: wiki("Software_bug"),
+  lovelace: wiki("Ada_Lovelace"),
+  qr: wiki("QR_code"),
+  osd: ["Open Source Initiative: The definition", "https://opensource.org/osd"],
+  moore: wiki("Moore's_law"),
+  toystory: wiki("Toy_Story"),
+  animation: wiki("Twelve_basic_principles_of_animation"),
+};
+// The date the links were last opened and checked against the questions.
+export const SOURCES_CHECKED = "2026-12-11";
+export const sources = Object.fromEntries(Object.entries(list).map(([id, [name, url]]) => [id, { name, url }]));

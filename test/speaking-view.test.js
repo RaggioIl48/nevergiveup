@@ -103,6 +103,18 @@ test("speaking feedback: limited evidence is explained next to the level", async
   assert.equal(root.byClass("evidence-note").length, 0);
 });
 
+test("speaking feedback: repeated basic errors show the words, the rule and an exercise, and are not listed twice", async () => {
+  const s = { structure: "third_person_s", name: "Third person -s", rule: "Add -s.", es: "Lleva -s.", practice: "Say five sentences.", pattern: "systematic", wrong: 4, right: 1, errors: [{ said: "she work", better: "she works" }] };
+  feedback = { ...base, level: "A2", level_reason: "Basic grammar errors were frequent here.", basic_grammar: { pattern: "systematic", capped: true, structures: [s] },
+    grammatical_errors: [{ type: "grammar", said: "She work in", better: "She works in", rule: "r", why: "w" }, { type: "grammar", said: "depend of", better: "depend on", rule: "preposition", why: "w" }] };
+  await speakAndFinish(INTERIM, FINAL);
+  const text = root.byClass("basics")[0].textContent;
+  for (const part of ["she work", "she works", "Add -s.", "Say five sentences.", "4 of 5"]) assert.ok(text.includes(part), part);
+  assert.deepEqual(root.byClass("fix-said").map((e) => e.textContent), ["“she work”", "“depend of”"]);
+  assert.match(root.byClass("level-why")[0].textContent, /frequent/);
+  assert.equal(root.byClass("feedback-ok").length, 0);
+});
+
 // The view keeps module-level timers only while recording; leaving the page must release them.
 test.after(() => fire("hashchange"));
 

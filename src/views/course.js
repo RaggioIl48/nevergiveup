@@ -18,7 +18,7 @@ export const STATE = {
 };
 export const stateChip = (state) => h("span", { class: `state state-${state}`, title: STATE[state][1] }, STATE[state][0]);
 
-const TYPE = { pv: "Phrasal verb", collocation: "Collocation", idiom: "Idiom", expression: "Expression", "false-friend": "False friend", grammar: "Grammar" };
+const TYPE = { word: "Word", pv: "Phrasal verb", collocation: "Collocation", idiom: "Idiom", expression: "Expression", "false-friend": "False friend", grammar: "Grammar" };
 const GRAMMAR = {
   separable: "Separable: the object can go in the middle, and a pronoun (it, them) must.",
   inseparable: "Inseparable: keep the words together.",
@@ -51,7 +51,7 @@ function cardPanel(p, { state } = {}) {
       p.grammar ? h("p", {}, GRAMMAR[p.grammar]) : null,
       p.rule ? h("p", {}, p.rule) : null,
       p.forms ? h("p", { class: "muted" }, p.forms) : null) : null,
-    watchOut(p.trap),
+    p.trap ? watchOut(p.trap) : null,
     p.rel?.length ? h("p", { class: "muted" }, h("b", {}, "Related: "), p.rel.join(" · ")) : null);
 }
 
@@ -267,7 +267,7 @@ export async function libraryView(root, ctx, kind) {
   const started = (s) => s.state !== "new";
   const FILTERS = isPv
     ? { all: "All", mine: "Started", new: "New", many: "Several meanings" }
-    : { all: "All", mine: "Started", collocation: "Make and do", "false-friend": "False friends", idiom: "Idioms", expression: "Expressions" };
+    : { all: "All", mine: "Started", collocation: "Make and do", "false-friend": "False friends", idiom: "Idioms", expression: "Expressions", digital: "Digital culture" };
   const match = (e) => {
     const q = query.trim().toLowerCase();
     if (q && ![e.term, ...e.senses.flatMap((s) => [s.def, s.es])].some((t) => t.toLowerCase().includes(q))) return false;
@@ -275,6 +275,7 @@ export async function libraryView(root, ctx, kind) {
     if (filter === "mine") return e.senses.some(started);
     if (filter === "new") return !e.senses.some(started);
     if (filter === "many") return e.senses.length > 1;
+    if (filter === "digital") return Boolean(e.digital);
     return e.type === filter;
   };
   const chips = Object.entries(FILTERS).map(([key, label]) => h("button", { class: "tag chip-btn", type: "button", "aria-pressed": String(key === filter), onClick: (ev) => {
@@ -292,7 +293,7 @@ export async function libraryView(root, ctx, kind) {
   draw();
   mount(root,
     h("h1", { class: "title" }, isPv ? "Phrasal verbs" : "Vocabulary"),
-    h("p", { class: "muted" }, isPv ? "Each meaning is learned on its own. Knowing “take off your shoes” is not knowing “business took off”." : "Words in company: collocations, idioms, useful expressions and false friends."),
+    h("p", { class: "muted" }, isPv ? "Each meaning is learned on its own. Knowing “take off your shoes” is not knowing “business took off”." : "Words in company: collocations, idioms, useful expressions, false friends and the words of the digital world."),
     isPv ? h("a", { class: "pv-tile", href: "#/phrasal" }, icon("Sparkles", 18), h("b", {}, "Phrasal verb of the day"), icon("ChevronRight", 18)) : null,
     h("label", { class: "search" }, icon("Search", 20), h("span", { class: "sr" }, "Search in English or Spanish"), h("input", { type: "search", placeholder: "Search in English or Spanish", onInput: (e) => { query = e.target.value; draw(); } })),
     h("div", { class: "tags wrap", role: "group", "aria-label": "Filter" }, chips), count, list);

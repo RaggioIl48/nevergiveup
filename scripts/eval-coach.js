@@ -1,9 +1,11 @@
-// Runs the ten regression answers through the real AI providers: npm run eval:coach
+// Runs the regression and calibration answers through the real AI providers: npm run eval:coach
 // Options: -- --runs=3 (each case three times) --pause=20 (seconds between calls, to respect free quotas).
 // Keys come from the environment or from .env; nothing is written and no user data is sent.
 import { pathToFileURL } from "node:url";
 import { aiCoach } from "../server/coach.js";
-import { CASES } from "../test/speaking-cases.js";
+import { CASES as REGRESSION, CALIBRATION } from "../test/speaking-cases.js";
+
+const CASES = [...REGRESSION, ...CALIBRATION];
 
 const normalize = (s) => (String(s).toLowerCase().replace(/[\u2018\u2019]/g, "'").match(/[a-z0-9']+/g) || []).join(" ");
 const overlaps = (a, b) => ` ${normalize(a)} `.includes(` ${normalize(b)} `) || ` ${normalize(b)} `.includes(` ${normalize(a)} `);
@@ -12,7 +14,9 @@ const overlaps = (a, b) => ` ${normalize(a)} `.includes(` ${normalize(b)} `) || 
 export function scoreCase(c, feedback) {
   const said = feedback.grammatical_errors.map((e) => e.said);
   const missed = c.errors.filter((e) => !said.some((s) => overlaps(s, e)));
-  return { falsePositives: c.errors.length ? [] : said, found: c.errors.length - missed.length, missed, levelOk: c.levels.includes(feedback.level) };
+  // The basic-grammar rule must lower the calibration answers that need it, and none of the others.
+  const ruleOk = c.capped === undefined || Boolean(feedback.basic_grammar?.capped) === c.capped;
+  return { falsePositives: c.errors.length ? [] : said, found: c.errors.length - missed.length, missed, levelOk: c.levels.includes(feedback.level), ruleOk };
 }
 
 export function verdict(scores) {
@@ -21,8 +25,9 @@ export function verdict(scores) {
   const found = done.reduce((n, s) => n + s.found, 0);
   const expected = done.reduce((n, s) => n + s.found + s.missed.length, 0);
   const levels = done.filter((s) => s.levelOk).length;
-  const pass = done.length > 0 && done.length === scores.length && falsePositives === 0 && found >= expected * 0.8 && levels >= done.length * 0.9;
-  return { pass, falsePositives, found, expected, levels, answered: done.length, total: scores.length };
+  const rules = done.filter((s) => s.ruleOk === false).length;
+  const pass = rules === 0 && done.length > 0 && done.length === scores.length && falsePositives === 0 && found >= expected * 0.8 && levels >= done.length * 0.9;
+  return { pass, rules, falsePositives, found, expected, levels, answered: done.length, total: scores.length };
 }
 
 const option = (name, fallback) => {
@@ -56,8 +61,8 @@ async function main() {
         const s = scoreCase(c, f);
         scores.push(s);
         models.set(model, (models.get(model) || 0) + 1);
-        const ok = !s.falsePositives.length && !s.missed.length && s.levelOk;
-        console.log(`${ok ? "OK  " : "LOOK"} ${c.id.padEnd(20)} ${f.level} (expected ${c.levels.join("-")}) ${model}`);
+        const ok = !s.falsePositives.length && !s.missed.length && s.levelOk && s.ruleOk;
+        console.log(`${ok ? "OK  " : "LOOK"} ${c.id.padEnd(20)} ${f.level} (expected ${c.levels.join("-")}) basics: ${f.basic_grammar.pattern}${s.ruleOk ? "" : " WRONG RULE"} ${model}`);
         for (const e of f.grammatical_errors) console.log(`       ${s.falsePositives.includes(e.said) ? "FALSE POSITIVE" : "error"}: "${e.said}" -> "${e.better}"`);
         for (const m of s.missed) console.log(`       missed: "${m}"`);
         for (const i of f.optional_level_up) console.log(`       idea: "${i.said}" / "${i.also}"`);
@@ -70,6 +75,7 @@ async function main() {
   const v = verdict(scores);
   console.log(`\nFalse positives on correct answers: ${v.falsePositives} (must be 0)`);
   console.log(`Real errors found: ${v.found}/${v.expected} (at least 80%)`);
+  console.log(`Basic-grammar rule applied wrongly: ${v.rules} (must be 0)`);
   console.log(`Level in range: ${v.levels}/${v.answered} (at least 90%)`);
   console.log(`Answered: ${v.answered}/${v.total} (must be all)`);
   console.log(`Models: ${[...models].map(([m, n]) => `${m} x${n}`).join(", ") || "none"}`);
