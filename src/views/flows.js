@@ -1,9 +1,9 @@
 import { api } from "../api.js";
 import { h, mount } from "../dom.js";
-import { icon } from "../icons.js";
 import { scene } from "../mascot.js";
 import { runPlayer, lessonSource, diagnosticSource } from "./player.js";
-import { lessonIndex, itemIndex, diagnostic, lessonOrder, drawLesson } from "../../content/index.js";
+import { lessonIndex, diagnostic, lessonOrder, drawLesson } from "../../content/index.js";
+import { lessonBriefs } from "../../content/lesson-briefs.js";
 import { DIAGNOSTIC_LENGTH } from "../../content/diagnostic.js";
 
 function resultScreen(root, { title, lines, primary, secondary, tone = "good" }) {
@@ -18,8 +18,14 @@ export async function lessonView(root, ctx, id) {
   const lesson = lessonIndex.get(id);
   if (!lesson) return ctx.go("#/home");
   const source = lessonSource(drawLesson(lesson));
-  const exit = () => ctx.go("#/home");
-  runPlayer({
+  const exit = () => ctx.go("#/path");
+  // These lessons used to start with questions. Now the rule comes first.
+  const brief = lessonBriefs[id];
+  const { teach } = await import("./course.js");
+  const panel = h("article", { class: "learn-card" },
+    h("ul", { class: "points" }, brief.points.map(([rule, example]) => h("li", {}, h("p", {}, rule), h("p", { class: "point-example" }, example)))),
+    h("div", { class: "watch" }, h("h3", {}, "Watch out"), h("p", {}, brief.watch)));
+  teach(root, { title: lesson.title, goal: brief.goal, panels: [panel], onExit: exit, onDone: () => runPlayer({
     root, source, onExit: exit,
     onFinish: async () => {
       try {
@@ -33,20 +39,20 @@ export async function lessonView(root, ctx, id) {
           primary: res.mastered && next
             ? h("a", { class: "key key-primary wide", href: `#/lesson/${next}` }, "Next lesson")
             : h("a", { class: "key key-primary wide", href: `#/lesson/${id}` }, "Retry lesson"),
-          secondary: h("a", { class: "key key-quiet wide", href: "#/home" }, "Back to path"),
+          secondary: h("a", { class: "key key-quiet wide", href: "#/path" }, "Back to the path"),
         });
       } catch (e) {
         resultScreen(root, { title: "Could not save", tone: "retry", lines: [e.message], primary: h("a", { class: "key key-primary wide", href: "#/home" }, "Back") });
       }
     },
-  });
+  }) });
 }
 
 export async function diagnosticView(root, ctx) {
   mount(root, h("main", { class: "intro" },
     h("h1", {}, "Level check"),
     h("p", {}, `${DIAGNOSTIC_LENGTH} adaptive questions: get one right and they get harder. Answers are revealed at the end.`),
-    h("p", { class: "muted" }, "Covers grammar, vocabulary, reading, and listening. Do not guess—choose your best answer."),
+    h("p", { class: "muted" }, "Covers grammar, vocabulary, reading, and listening. Choose your best answer. If you have no idea, pick any option and continue."),
     h("div", { class: "stack" },
       h("button", { class: "key key-primary wide", type: "button", id: "go" }, "Start"),
       h("a", { class: "key key-quiet wide", href: "#/home" }, "Not now"))));
@@ -60,32 +66,13 @@ export async function diagnosticView(root, ctx) {
           await ctx.refresh();
           resultScreen(root, {
             title: `Your estimated level: ${res.level}`,
-            lines: ["This is an estimate, not an official score.", res.startIndex > 0 ? "More advanced lessons are now unlocked." : "You will start with the basics (the route begins at A2) and build up to B2."],
-            primary: h("a", { class: "key key-primary wide", href: "#/home" }, "View my path"),
+            lines: ["This is an estimate, not an official score.", "Every level up to yours is now open, so you can start there or go back to fill gaps."],
+            primary: h("a", { class: "key key-primary wide", href: "#/path" }, "View my path"),
           });
         } catch (e) {
           resultScreen(root, { title: "Could not save", tone: "retry", lines: [e.message], primary: h("a", { class: "key key-primary wide", href: "#/home" }, "Back") });
         }
       },
     });
-  });
-}
-
-export async function reviewView(root, ctx) {
-  const { ids } = await api("/review");
-  const exercises = ids.map((id) => itemIndex.get(id)).filter(Boolean);
-  if (!exercises.length) {
-    return resultScreen(root, { title: "Nothing to review right now", lines: ["Your mistakes will return here when it is time to review them."], primary: h("a", { class: "key key-primary wide", href: "#/practice" }, "Back") });
-  }
-  const source = lessonSource(exercises);
-  runPlayer({
-    root, source, onExit: () => ctx.go("#/practice"),
-    onFinish: async () => {
-      const res = await api("/review", { results: source.results() }).catch(() => ({ xp: 0 }));
-      resultScreen(root, {
-        title: "Review complete", lines: [`+${res.xp} XP`],
-        primary: h("a", { class: "key key-primary wide", href: "#/practice" }, "Continue"),
-      });
-    },
   });
 }

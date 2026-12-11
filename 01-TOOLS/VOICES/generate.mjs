@@ -1,6 +1,6 @@
 // Pre-generates natural voices (Kokoro TTS, Apache-2.0) for everything the app reads aloud:
 // listening-exam scripts (two voices per task, US and UK accents), lesson listening/dictation lines,
-// and phrasal-verb examples. Writes MP3s and a manifest to public/audio/tts. Resumable: existing files
+// phrasal-verb examples, and the sentences and dialogues of the course. Writes MP3s and a manifest to public/audio/tts. Resumable: existing files
 // are kept, so re-running only voices new or changed text.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -10,6 +10,8 @@ import { toMp3 } from "./mp3.mjs";
 import { bank } from "../../content/exams.js";
 import { units, diagnostic } from "../../content/index.js";
 import { phrasalVerbs } from "../../content/phrasal-verbs.js";
+import { items, lessons, cards } from "../../content/course/index.js";
+import { plain } from "../../content/course/activities.js";
 import { textKey } from "../../content/tts-key.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -26,14 +28,18 @@ const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath
 const save = () => writeFileSync(manifestPath, JSON.stringify(manifest));
 
 const jobs = [];
-for (const task of bank.filter((t) => !t.real)) {
+const dialogues = [...items.values()].filter((a) => a.kind === "dialogue");
+for (const task of [...bank.filter((t) => !t.real), ...dialogues]) {
   const [a, b] = pick(PAIRS, task.id);
-  task.script.forEach((line, i) => jobs.push({ file: `t-${task.id}-${i}-${textKey(line.text)}.mp3`, text: line.text, voice: line.who === "B" ? b : a, task: task.id, index: i, count: task.script.length }));
+  task.script.forEach((line, i) => jobs.push({ file: `t-${task.id.replace(/[^\w-]/g, "_")}-${i}-${textKey(line.text)}.mp3`, text: line.text, voice: line.who === "B" ? b : a, task: task.id, index: i, count: task.script.length }));
 }
 const sayTexts = new Set([
   ...units.flatMap((u) => u.lessons.flatMap((l) => l.pool)).filter((e) => e.say).map((e) => e.say),
   ...diagnostic.filter((e) => e.say).map((e) => e.say),
   ...phrasalVerbs.map((p) => p.ex),
+  ...[...items.values()].filter((a) => a.say).map((a) => a.say),
+  ...cards.flatMap((c) => c.ex.map(([, text]) => plain(text))),
+  ...[...lessons.values()].flatMap((l) => l.learn.filter((p) => p.type === "concept").flatMap((p) => p.examples.map((x) => x.text))),
 ]);
 for (const text of sayTexts) jobs.push({ file: `s-${textKey(text)}.mp3`, text, voice: pick(SINGLE, text), say: textKey(text) });
 

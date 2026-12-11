@@ -7,8 +7,8 @@ import { api } from "./api.js";
 import { h, mount, toast } from "./dom.js";
 import { icon } from "./icons.js";
 import { authView } from "./views/auth.js";
-import { homeView, practiceView, rankView, meView } from "./views/tabs.js";
-import { lessonView, diagnosticView, reviewView } from "./views/flows.js";
+import { homeView, pathView, practiceView, progressView, rankView, meView } from "./views/tabs.js";
+import { lessonView, diagnosticView } from "./views/flows.js";
 import { speakingView, writingView, songsView, songAddView, songView } from "./views/labs.js";
 import { phrasalView } from "./views/phrasal.js";
 import { shadowingView, shadowItemView } from "./views/shadowing.js";
@@ -28,44 +28,87 @@ const ctx = {
   },
 };
 
+// Phones get the five places used every day; wider screens show the whole app in a side menu.
 const TABS = [
-  ["#/home", "Home", "Route"],
-  ["#/practice", "Practice", "Dumbbell"],
-  ["#/rank", "Leaderboard", "Trophy"],
-  ["#/me", "Profile", "User"],
+  ["home", "Home", "House"],
+  ["path", "Learn", "Route"],
+  ["review", "Review", "RotateCcw"],
+  ["practice", "Practice", "Dumbbell"],
+  ["progress", "Progress", "ChartColumn"],
 ];
-const TAB_VIEWS = { "#/home": homeView, "#/practice": practiceView, "#/rank": rankView, "#/me": meView };
+const MENU = [
+  [null, [["home", "Home", "House"], ["path", "Learning path", "Route"], ["review", "Daily review", "RotateCcw"]]],
+  ["Words", [["vocabulary", "Vocabulary", "BookOpen"], ["phrasal-verbs", "Phrasal verbs", "Layers"]]],
+  ["Skills", [["speaking", "Speaking", "Mic"], ["listening", "Listening", "Headphones"], ["writing", "Writing", "PenLine"], ["shadowing", "Shadowing", "AudioLines"], ["exams", "Exams", "GraduationCap"], ["songs", "Songs", "Music"]]],
+  ["Play", [["challenge", "English Challenge", "Swords"]]],
+  [null, [["progress", "Progress", "ChartColumn"], ["me", "Profile", "User"]]],
+];
+// Where each screen belongs, so the menu always shows where you are.
+const PARENT = { card: ["phrasal-verbs", "practice"], phrasal: ["phrasal-verbs", "practice"], song: ["songs", "practice"], "song-add": ["songs", "practice"], exam: ["exams", "practice"], shadow: ["shadowing", "practice"], rank: ["progress", "progress"], me: ["me", "progress"] };
+const PRACTICE = ["vocabulary", "phrasal-verbs", "speaking", "listening", "writing", "shadowing", "exams", "songs", "challenge"];
 
-function shell(hash, body) {
-  const nav = h("nav", { class: "tabbar", "aria-label": "Main navigation" },
-    TABS.map(([target, label, name]) =>
-      h("a", { href: target, class: "tab", "aria-current": target === hash ? "page" : undefined }, icon(name, 26), h("span", {}, label))));
-  return h("div", { class: "shell" }, h("main", { id: "main", class: "page" }, body), nav);
+const course = () => import("./views/course.js");
+const challenge = () => import("./views/challenge.js");
+// Pages with the menu around them.
+const PAGES = {
+  home: homeView, path: pathView, practice: practiceView, progress: progressView, rank: rankView, me: meView,
+  vocabulary: async (...a) => (await course()).libraryView(a[0], a[1], "vocabulary"),
+  "phrasal-verbs": async (...a) => (await course()).libraryView(a[0], a[1], "phrasal-verbs"),
+  card: async (...a) => (await course()).cardView(...a),
+  challenge: async (...a) => (await challenge()).challengeView(...a),
+};
+// Tasks with their own header and back button: the bottom bar would only distract.
+const LABS = { speaking: speakingView, listening: listeningView, exams: examsView, exam: examView, writing: writingView, songs: songsView, "song-add": songAddView, song: songView, phrasal: phrasalView, shadowing: shadowingView, shadow: shadowItemView };
+// Full screen, one thing at a time.
+const FOCUS = {
+  lesson: lessonView, diagnostic: diagnosticView,
+  learn: async (...a) => (await course()).learnView(...a),
+  review: async (...a) => (await course()).dailyReviewView(...a),
+};
+
+function shell(name, body, { lab = false } = {}) {
+  const [inMenu, inTabs] = PARENT[name] || [name, PRACTICE.includes(name) ? "practice" : name];
+  const due = (ctx.me?.course?.due || 0) + (ctx.me?.dueCount || 0);
+  const item = ([target, label, pic], active, cls) => h("a", { href: `#/${target}`, class: cls, "aria-current": target === active ? "page" : undefined },
+    icon(pic, cls === "tab" ? 24 : 20), h("span", {}, label), target === "review" && due ? h("b", { class: "due" }, due, h("span", { class: "sr" }, " due")) : null);
+  return h("div", { class: `shell${lab ? " shell-lab" : ""}` },
+    h("a", { class: "skip", href: "#main", onClick: (e) => { e.preventDefault(); document.getElementById("main").focus(); } }, "Skip to content"),
+    h("nav", { class: "sidebar", "aria-label": "All sections" }, h("a", { class: "brand-mark", href: "#/home" }, "Upword"),
+      MENU.map(([title, items]) => h("div", { class: "menu-group" }, title ? h("p", {}, title) : null, items.map((i) => item(i, inMenu, "menu-item"))))),
+    h("div", { id: "main", class: lab ? "lab-page" : "page", role: lab ? undefined : "main", tabindex: "-1" }, body),
+    lab ? null : h("nav", { class: "tabbar", "aria-label": "Main navigation" }, TABS.map((i) => item(i, inTabs, "tab"))));
 }
 
 async function route() {
   stopSpeaking();
+  // The exercise player listens for Enter here. Leaving it on would press buttons on other screens.
+  root.onkeydown = null;
   const hash = location.hash || "#/home";
+  const [, name, raw] = hash.split("/");
   // Owner tools must open while logged out: that is when a password is forgotten.
-  if (hash === "#/admin") return adminView(root);
+  if (name === "admin") return adminView(root);
   if (!ctx.me) {
     mount(root, loadingScene());
     try { await ctx.refresh(); } catch { ctx.me = null; }
   }
   if (!ctx.me) return authView(root, ctx);
 
-  if (TAB_VIEWS[hash]) {
-    const body = h("div", { class: "page-body" });
-    mount(root, shell(hash, body));
-    return TAB_VIEWS[hash](body, ctx).catch?.((e) => toast(e.message));
+  let arg = raw;
+  try { arg = raw && decodeURIComponent(raw); } catch { /* keep it as it came */ }
+  const own = (table) => (Object.hasOwn(table, name) ? table[name] : null);
+  const view = own(PAGES) || own(LABS);
+  try {
+    if (view) {
+      const body = h("div", { class: "page-body" });
+      mount(root, shell(name, body, { lab: Boolean(own(LABS)) }));
+      window.scrollTo(0, 0);
+      await view(body, ctx, arg);
+    } else if (own(FOCUS)) await FOCUS[name](root, ctx, arg);
+    else ctx.go("#/home");
+  } catch (e) {
+    toast(e.message);
+    if (name !== "home") ctx.go("#/home");
   }
-  const [, name, arg] = hash.split("/");
-  const full = { lesson: () => lessonView(root, ctx, arg), diagnostic: () => diagnosticView(root, ctx), review: () => reviewView(root, ctx), speaking: () => speakingView(root, ctx), listening: () => listeningView(root, ctx), exams: () => examsView(root, ctx), exam: () => examView(root, ctx, arg), writing: () => writingView(root, ctx), songs: () => songsView(root, ctx), "song-add": () => songAddView(root, ctx), song: () => songView(root, ctx, arg), phrasal: () => phrasalView(root, ctx), shadowing: () => shadowingView(root, ctx), shadow: () => shadowItemView(root, ctx, arg) };
-  if (full[name]) {
-    try { await full[name](); } catch (e) { toast(e.message); ctx.go("#/home"); }
-    return;
-  }
-  ctx.go("#/home");
 }
 
 window.addEventListener("hashchange", route);

@@ -34,7 +34,7 @@ export function authView(root, ctx) {
     const switchTo = (next, label) => h("button", { class: "link", type: "button", onClick: () => { mode = next; render(); } }, label);
     mount(root, h("main", { class: "auth" },
       h("h1", { class: "brand" }, "Upword"),
-      h("p", { class: "tagline" }, isReset ? "Reset your password." : "English from A2 to B2, with a challenge at every step."),
+      h("p", { class: "tagline" }, isReset ? "Reset your password." : "English from A1 to C2: understand it, remember it, use it."),
       form,
       mode === "login" ? switchTo("reset", "Forgot your password?") : null,
       isReg ? switchTo("login", "I already have an account") : isReset ? switchTo("login", "Back to log in") : switchTo("register", "Create a new account"),

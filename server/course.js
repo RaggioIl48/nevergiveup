@@ -7,6 +7,7 @@ import { answer, stateOf, isDue, weakestRung, RUNGS, STATES } from "../content/c
 import { units as practiceUnits, itemIndex } from "../content/index.js";
 import { lessonBriefs } from "../content/lesson-briefs.js";
 import { grade, normalize } from "../content/grade.js";
+import { shadowingItems } from "../content/shadowing.js";
 import { CATEGORIES, MODES, bankIndex, pickQuestions } from "../content/challenge.js";
 
 const PASS = 80;
@@ -123,14 +124,18 @@ export function mountCourse(app, { db, requireUser, addXp, tzOf, localDay, coach
   // For one concept: the weakest rung first, in a context and an activity that were not used recently.
   const choose = (concept, state) => {
     const want = RUNGS.indexOf(weakestRung(state));
-    const pool = (itemsByConcept.get(concept) || []).filter((a) => !state?.recent.includes(a.id));
+    const pool = (itemsByConcept.get(concept) || []).filter((a) => a.kind !== "produce" && !state?.recent.includes(a.id));
     const cost = (a) => Math.abs(RUNGS.indexOf(a.rung) - want) * 2 + (state?.ctx.includes(a.ctx) ? 1 : 0) + Math.random() * 0.9;
     return pool.map((a) => [cost(a), a]).sort((a, b) => a[0] - b[0])[0]?.[1];
   };
 
   app.get("/api/course/review", requireUser, (req, res) => {
     const due = [...statesOf(req.user.id)].filter(([, s]) => isDue(s)).sort((a, b) => a[1].due - b[1].due);
-    res.json({ items: due.slice(0, REVIEW_SIZE).map(([id, s]) => choose(id, s)).filter(Boolean), due: due.length });
+    const batch = due.slice(0, REVIEW_SIZE);
+    // One optional sentence of their own, for something they already use well but have not produced yet.
+    const ready = batch.find(([, s]) => weakestRung(s) === "produce");
+    const produce = ready && itemsByConcept.get(ready[0]).find((a) => a.kind === "produce");
+    res.json({ items: batch.map(([id, s]) => choose(id, s)).filter(Boolean), produce: produce || null, due: due.length });
   });
 
   app.post("/api/course/review", requireUser, (req, res) => {
@@ -155,6 +160,20 @@ export function mountCourse(app, { db, requireUser, addXp, tzOf, localDay, coach
     res.json({ entries: [...entries.values()] });
   });
 
+  // Real recordings in Shadowing where the expression is heard.
+  // Checked by hand: the recording with "take up" uses it for space, which is not the meaning on the card.
+  const voices = new Map([["take-up", []]]);
+  const voicesFor = (entry) => {
+    if (!voices.has(entry)) {
+      const list = cards.filter((c) => c.entry === entry);
+      voices.set(entry, shadowingItems.flatMap((item) => {
+        const line = item.sentences.find((s) => list.some((c) => usesTarget(s.text, c)));
+        return line ? [{ id: item.id, title: item.title, level: item.level, text: line.text }] : [];
+      }).slice(0, 3));
+    }
+    return voices.get(entry);
+  };
+
   app.get("/api/course/entry/:entry", requireUser, (req, res) => {
     const detail = entryDetail(req.params.entry);
     if (!detail) return res.status(404).json({ error: "Not found" });
@@ -173,7 +192,7 @@ export function mountCourse(app, { db, requireUser, addXp, tzOf, localDay, coach
     }
     practice.sort((a, b) => RUNGS.indexOf(a.rung) - RUNGS.indexOf(b.rung));
     const produce = detail.senses.map((s) => items.get(`${s.id}#produce`));
-    res.json({ ...detail, senses: detail.senses.map((s) => ({ ...s, state: stateOf(states.get(s.id)), due: states.get(s.id)?.due ?? null })), practice, produce });
+    res.json({ ...detail, voices: voicesFor(detail.entry), senses: detail.senses.map((s) => ({ ...s, state: stateOf(states.get(s.id)), due: states.get(s.id)?.due ?? null })), practice, produce });
   });
 
   // Free production. It counts only when the target is there, in the learner's own words, and the AI confirms that

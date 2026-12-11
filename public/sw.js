@@ -1,4 +1,4 @@
-const CACHE = "upword-v12";
+const CACHE = "upword-v13";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(["/", "/icon.svg", "/manifest.webmanifest"])));

@@ -80,10 +80,11 @@ test("daily review: concepts come back when due, in an activity that was not jus
   const recent = db.prepare("SELECT state FROM concepts").all().flatMap((r) => JSON.parse(r.state).recent);
   later(db, 1);
   assert.equal((await call("/me")).data.course.due, 3);
-  const review = (await call("/course/review")).data.items;
+  const { items: review, produce } = (await call("/course/review")).data;
+  assert.equal(produce?.kind, "produce", "after a full lesson only production is missing");
   assert.equal(new Set(review.map((a) => a.concept)).size, 3);
   for (const a of review) assert.ok(!recent.includes(a.id), `${a.id} was just used`);
-  const asked = review.filter((a) => a.kind !== "produce");
+  const asked = review;
   const before = db.prepare("SELECT MAX(json_extract(state, '$.stability')) AS s FROM concepts").get().s;
   const res = await call("/course/review", { answers: asked.map((a) => ({ id: a.id, response: right(items.get(a.id)) })) });
   assert.equal(res.data.correct, asked.length);

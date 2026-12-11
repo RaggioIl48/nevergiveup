@@ -1,6 +1,6 @@
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
-import { speak, canListen, listen, stopSpeaking } from "./audio.js";
+import { speak, playScript, canListen, listen, stopSpeaking } from "./audio.js";
 import { similarity, normalize } from "../content/grade.js";
 import { shuffle } from "../content/index.js";
 
@@ -8,6 +8,7 @@ const PROMPTS = {
   choice: "Choose the correct answer",
   read: "Read and answer",
   listen: "Listen and answer",
+  dialogue: "Listen to the conversation and answer",
   type: "Type the missing word or phrase",
   fix: "Tap the incorrect word",
   order: "Put the words in order",
@@ -21,7 +22,7 @@ export const kindPrompt = (kind) => PROMPTS[kind];
 
 export function correctText(ex) {
   switch (ex.kind) {
-    case "choice": case "read": case "listen": return ex.options[ex.a];
+    case "choice": case "read": case "listen": case "dialogue": return ex.options[ex.a];
     case "fix": return ex.q.split(/\s+/)[ex.a];
     case "match": return null;
     case "shadow": return ex.say;
@@ -67,6 +68,13 @@ const RENDERERS = {
   listen: (ex, api) => {
     setTimeout(() => speak(ex.say), 250);
     return [playButtons(ex.say), h("p", { class: "stem" }, ex.q), options(ex, api)];
+  },
+  // The text stays hidden until the answer is checked: this is listening, not reading.
+  dialogue: (ex, api) => {
+    const play = () => playScript(ex.script, { id: ex.id });
+    setTimeout(play, 250);
+    return [h("div", { class: "audio-row" }, h("button", { class: "key key-info", type: "button", "aria-label": "Play the conversation", onClick: play }, icon("Volume2", 28))),
+      h("p", { class: "stem" }, ex.q), options(ex, api)];
   },
   type: (ex, api) => [h("p", { class: "stem" }, ex.q), textInput(api, "Write in English")],
   transform: (ex, api) => [h("p", { class: "stem" }, ex.q), textInput(api, "Write the full sentence", true)],
