@@ -38,7 +38,7 @@ Cada respuesta cuenta como evidencia de un peldaño: reconocer, comprender, reco
 | Learning | Alguna respuesta |
 | Recognised | Reconocer o comprender |
 | Usable | Recordar y aplicar, en dos contextos distintos |
-| Mastered | Lo anterior, una producción confirmada y al menos 21 días de retención |
+| Mastered | Lo anterior, una producción confirmada y haberlo recordado después de una espera real de unas tres semanas |
 
 Una pregunta de opción múltiple nunca alcanza para `Mastered`. Una producción sólo cuenta si la IA confirma que el significado y la forma son correctos. Si la IA no está disponible, el texto se guarda como práctica y no como evidencia.
 

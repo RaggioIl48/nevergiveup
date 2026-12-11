@@ -20,13 +20,13 @@ Audit, architecture and curriculum map: docs/UPWORD-2.0.md.
 
 ## Tasks
 
-- [ ] T1 (S1-S6) content engine: mastery, cards, activities, lessons, validation. Route: inline.
-- [ ] T2 (S1-S5) first content: A1 unit, phrasal verbs, collocations, idioms, C1/C2 starters, briefs for the 30 existing lessons. Route: inline.
-- [ ] T3 (S6, S10) server: tables, backup, grading, review, production check. Route: inline. Risk item 1.
-- [ ] T4 (S8) English Challenge. Route: inline.
-- [ ] T5 (S7) Speaking, Writing and Shadowing links. Route: inline. Shares T3 server code.
-- [ ] T6 (S9) screens and navigation. Route: inline.
-- [ ] T7 (S10, S11) migration check, suite, build, browser, independent verifier. Route: delegated verifier (risk item 1).
+- [x] T1 (S1-S6) content engine: mastery, cards, activities, lessons, validation. Route: inline. Commits: 3ea9158, 8f2b3b2, 3ec1210.
+- [x] T2 (S1-S5) first content: A1 unit, phrasal verbs, collocations, idioms, C1/C2 starters, briefs for the 30 existing lessons. Route: inline. Commits: 3ea9158, 8d575d7, 8f2b3b2, 3ec1210.
+- [x] T3 (S6, S10) server: tables, backup, grading, review, production check. Route: inline. Risk item 1. Commits: f9999fd, 8f2b3b2.
+- [x] T4 (S8) English Challenge. Route: inline. Commits: f9999fd, dd2c4e5, 8d575d7.
+- [x] T5 (S7) Speaking, Writing and Shadowing links. Route: inline. Shares T3 server code. Commits: f9999fd, dd2c4e5.
+- [x] T6 (S9) screens and navigation. Route: inline. Commits: dd2c4e5, f311c63.
+- [x] T7 (S10, S11) migration check, suite, build, browser, independent verifier. Route: delegated verifier (risk item 1). Commits: 8f2b3b2, ad3b83f, 3ec1210.
 
 ## Log
 
@@ -478,3 +478,12 @@ Audit, architecture and curriculum map: docs/UPWORD-2.0.md.
   > Primero presenta la auditoría y la arquitectura propuesta. Después comienza la implementación por etapas, entregando funcionalidades reales, probadas e integradas. No te detengas en una propuesta conceptual ni reemplaces funcionalidades existentes con demostraciones ficticias.
 
 - 2026-12-10: forecast is far above 400 authored lines; the user asked for an integral multi-stage transformation, so work continues in work-unit commits on one branch. PR slicing is pending the user's decision.
+
+- L-verification (2026-12-10)
+  - Suite: 147 pass, 0 fail. Production build: OK; the course content is not in the client bundle.
+  - Browser, in-memory server and stub AI, 390x800 and 1280x860: every screen without horizontal overflow or console errors. Not repeated after the last two content fixes, which do not change screens.
+  - Independent verifier, first round: migration, backups, concurrency, bad inputs, locked lessons and hints safe. Seven blockers (review date, unnatural keys, word order, right answers rejected, ambiguous options, one wrong grammar label, ungrammatical keys).
+  - Second round, limited to those seven: six fixed. Four right answers still rejected and one regression in the detection of phrasal verbs with compound objects, both fixed in 3ec1210 with regression tests that run the reported sentences.
+  - Voices: 1363 clips, none missing or unused.
+  - Not verified: the real AI providers (npm run eval:coach is for the owner of the keys) and a real microphone.
+  - Open: A1, C1 and C2 have one new unit each. Next content: more A1 and A2 units, then C1 and C2.
