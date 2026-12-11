@@ -107,6 +107,23 @@ export function openDb(file = process.env.DB_FILE || "data/upword.db") {
       finished_at INTEGER NOT NULL,
       PRIMARY KEY (game_id, user_id)
     );
+    -- Digital Culture. New tables, and no new columns in the old ones: a backup written by this version can still be
+    -- restored by the version before it.
+    CREATE TABLE IF NOT EXISTS challenge_questions (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      question_id TEXT NOT NULL,
+      seen INTEGER NOT NULL,
+      correct INTEGER NOT NULL,
+      last_ok INTEGER NOT NULL,
+      last_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, question_id)
+    );
+    CREATE TABLE IF NOT EXISTS challenge_points (
+      game_id TEXT NOT NULL,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      points INTEGER NOT NULL,
+      PRIMARY KEY (game_id, user_id)
+    );
   `);
   // Older databases (and restored backups) predate song genres.
   if (!db.prepare("PRAGMA table_info(songs)").all().some((c) => c.name === "genre")) db.exec("ALTER TABLE songs ADD COLUMN genre TEXT NOT NULL DEFAULT 'Other'");
