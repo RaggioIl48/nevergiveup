@@ -6,8 +6,8 @@ import { icon } from "../icons.js";
 import { scene } from "../mascot.js";
 import { correctText } from "../exercises.js";
 import { runPlayer } from "./player.js";
-import { categoryGrid, levelCard, dailyCard, afterAnswer, missedView, categoryById, pointsFor } from "./digital.js";
-import { CATEGORIES } from "../../content/digital/categories.js";
+import { categoryGrid, levelCard, dailyCard, missedView, categoryById, pointsFor } from "./digital.js";
+import { CATEGORIES, GROUPS, groupOf } from "../../content/digital/categories.js";
 import { wheel } from "../game/wheel.js";
 import { intro } from "../game/intro.js";
 import { floatText, confetti, countUp, buzz } from "../game/fx.js";
@@ -46,21 +46,31 @@ export async function challengeView(root, ctx, page) {
   // The wheel picks a category for you; a round starts only when you press its button.
   const grid = categoryGrid(digital, category, choose);
   const landed = h("div", { class: "wheel-landed" });
-  const spinner = wheel({ categories: CATEGORIES, onLanded: (c) => {
+  const panel = h("div", { class: "cat-panel" });
+  const tabs = h("div", { class: "tabs", role: "group", "aria-label": "World" });
+  const showWorld = (world) => {
+    tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.world === world)));
+    panel.querySelectorAll("[data-group]").forEach((el) => { el.hidden = el.dataset.group !== world; });
+  };
+  tabs.append(...GROUPS.map(([id, title]) => h("button", { class: "tag chip-btn", type: "button", "data-world": id, onClick: () => showWorld(id) }, title)));
+  panel.append(tabs, ...grid.flat(2));
+  const six = [...CATEGORIES].sort(() => Math.random() - 0.5).slice(0, 6); // the wheel is a quick game of luck, six at a time
+  const spinner = wheel({ categories: six, onLanded: (c) => {
     choose(c.id);
     grid.mark(c.id);
+    showWorld(groupOf(c));
     landed.replaceChildren(h("p", { class: `landed-name cat-${c.id}` }, icon(c.icon, 22), h("b", {}, c.name)),
       h("button", { class: "key key-primary wide", type: "button", onClick: () => play(ctx, "classic", c.id) }, `Play ${c.short}`));
   } });
+  showWorld(categoryById.has(category) && category !== "digital" ? groupOf(categoryById.get(category)) : GROUPS[0][0]);
   mount(root,
     h("div", { class: "title-row" }, h("h1", { class: "title" }, "English Challenge"), muteButton()),
-    h("p", { class: "muted" }, "Digital Culture: learn how the digital world works, in English."),
-    levelCard(digital),
-    dailyCard(digital.daily, () => play(ctx, "daily", "digital")),
-    h("section", { class: "block arcade-lobby" }, h("h2", {}, "Spin for a category"), spinner.el, landed),
-    h("section", { class: "block" }, h("h2", {}, "Or pick one"), grid),
-    h("section", { class: "block" }, modesTitle, modeRows(digital.best, (mode) => play(ctx, mode, category)),
+    h("div", { class: "hub" },
+      h("div", { class: "hub-play" }, dailyCard(digital.daily, () => play(ctx, "daily", "digital")), levelCard(digital)),
+      h("section", { class: "hub-cats" }, h("h2", {}, "Pick a category"), panel),
+      h("section", { class: "hub-modes" }, modesTitle, modeRows(digital.best, (mode) => play(ctx, mode, category)),
       digital.missed ? h("a", { class: "row", href: "#/challenge/missed" }, h("span", { class: "row-icon" }, icon("RotateCcw", 26)), h("span", { class: "row-text" }, h("b", {}, "Missed questions"), h("small", {}, `${digital.missed} to try again`)), icon("ChevronRight", 22)) : null),
+      h("section", { class: "hub-wheel arcade-lobby" }, h("h2", {}, "Feeling lucky?"), spinner.el, landed)),
     accuracy("How you are doing", digital.categories.filter((c) => c.answered >= 5).map((c) => [categoryById.get(c.id).short, Math.round((c.correct / c.answered) * 100)])),
     lessonRounds(ctx, stats));
 }
@@ -95,7 +105,6 @@ async function play(ctx, mode, category) {
   const queue = [...game.items];
   const answers = [];
   const missed = [];
-  const known = new Set(game.known);
   let streak = 0;
   let points = 0;
   let lives = game.lives || 0;
@@ -139,9 +148,8 @@ async function play(ctx, mode, category) {
     },
   };
   const game$ = runPlayer({
-    root, source, hints: false, shell: arcade ? "arcade" : "",
+    root, source, hints: false, arcade, shell: arcade ? "arcade" : "",
     header: h("div", { class: "game-bar" }, game.seconds ? clock : null, game.lives ? hearts : null, game.digital ? score : null, arcade ? step : null, fire, arcade ? muteButton() : null),
-    extra: game.digital ? (ex) => afterAnswer(ex, known) : null,
     onShow: (ex) => {
       running = true;
       if (arcade) shell().className = `player arcade cat-${ex.category}`;

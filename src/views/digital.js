@@ -31,8 +31,8 @@ export function categoryGrid(stats, chosen, onPick) {
     return el;
   };
   const group = ([id, title]) => [
-    h("h3", { class: "cat-group" }, title),
-    h("div", { class: "cats", role: "group", "aria-label": title }, CATEGORIES.filter((c) => groupOf(c) === id).map((c) => {
+    h("h3", { class: "cat-group", "data-group": id }, title),
+    h("div", { class: "cats", "data-group": id, role: "group", "aria-label": title }, CATEGORIES.filter((c) => groupOf(c) === id).map((c) => {
       const s = stats.categories.find((x) => x.id === c.id);
       return tile(c.id, c.name, c.icon, s.answered ? `${s.right} of ${s.total} known` : `${s.total} questions`, Math.round((s.right / s.total) * 100), s.right);
     })),

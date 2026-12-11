@@ -46,7 +46,7 @@ function options(ex, api) {
   const order = ex.fixed ? all : shuffle(all);
   const buttons = order.map(({ text, index }, position) =>
     h("button", {
-      class: "choice", type: "button", "aria-pressed": "false",
+      class: "choice", type: "button", "aria-pressed": "false", "data-i": String(index),
       onClick: () => {
         buttons.forEach((b) => { b.classList.remove("selected"); b.setAttribute("aria-pressed", "false"); });
         buttons[position].classList.add("selected");
@@ -174,7 +174,7 @@ const RENDERERS = {
 export function renderExercise(ex, onChange) {
   const api = { value: null, focus: null, set(value) { api.value = value; onChange(value !== null); } };
   const nodes = RENDERERS[ex.kind](ex, api);
-  const root = h("div", { class: "exercise" }, h("h2", { class: "task" }, ex.prompt || PROMPTS[ex.kind]), nodes);
+  const root = h("div", { class: `exercise kind-${ex.kind}${ex.prompt && ex.prompt !== PROMPTS[ex.kind] ? " custom" : ""}` }, h("h2", { class: "task" }, ex.prompt || PROMPTS[ex.kind]), nodes);
   return { root, api };
 }
 

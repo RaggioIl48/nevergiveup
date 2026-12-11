@@ -92,3 +92,14 @@ test("wheel: while it turns another spin is ignored, and it lands when the turn 
     globalThis.matchMedia = () => ({ matches: true });
   }
 });
+
+test("exercise: every option carries its index, and only a prompt that is not the default is custom", async () => {
+  const { renderExercise } = await import("../src/exercises.js");
+  const base = { kind: "choice", q: "Who acts in a film?", options: ["An actor", "A baker", "A driver"], a: 0 };
+  const plain = renderExercise({ ...base, prompt: "Choose the correct answer" }, () => {});
+  assert.match(plain.root.className, /kind-choice/);
+  assert.doesNotMatch(plain.root.className, /custom/);
+  assert.match(renderExercise({ ...base, prompt: "True or false?" }, () => {}).root.className, /custom/);
+  const picks = plain.root.all.filter((e) => e.attrs && e.attrs["data-i"] !== undefined).map((e) => e.attrs["data-i"]).sort();
+  assert.deepEqual(picks, ["0", "1", "2"], "the verdict can find the right option however they are shuffled");
+});
