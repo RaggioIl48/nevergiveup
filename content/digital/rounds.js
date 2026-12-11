@@ -33,7 +33,8 @@ export function pickRound({ mode, category = "digital", level, history = new Map
   const { size } = MODES[mode];
   // Everyone at the same level gets the same daily round, so it can be compared.
   if (mode === "daily") {
-    return inOrder(CATEGORIES.map((c, i) => {
+    // Eight of the categories, a different eight each day, so the round stays the size it was.
+    return inOrder(stableShuffle(CATEGORIES, day).slice(0, MODES.daily.size).map((c, i) => {
       const want = Math.min(LEVELS.length, Math.max(1, level + [0, -1, 0, 0, 1, 0, 0, 0][i]));
       return stableShuffle(bank.filter((q) => q.category === c.id && q.level === want && q.kind !== "match"), `${day}:${c.id}`)[0];
     }));

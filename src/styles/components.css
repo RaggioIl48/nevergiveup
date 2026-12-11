@@ -738,6 +738,8 @@ a.path-item:hover { background: var(--fill); }
 
 /* Digital Culture: one colour per category, used for its icon, its border and its label */
 .cat-internet { --cat: #4cc3fb; } .cat-cybersecurity { --cat: #7ad83a; } .cat-ai { --cat: #d29bff; } .cat-social { --cat: #ff94cf; }
+.cat-movies { --cat: #ff6f91; } .cat-music { --cat: #8fa8ff; } .cat-games { --cat: #a3e635; } .cat-memes { --cat: #fde047; }
+.cat-creators { --cat: #fb923c; } .cat-science { --cat: #67e8f9; } .cat-history { --cat: #d4a373; } .cat-nature { --cat: #86efac; }
 .cat-citizenship { --cat: #ffd23f; } .cat-media { --cat: #ffa64d; } .cat-computing { --cat: #3fdcc8; } .cat-creativity { --cat: #ff8d8d; } .cat-digital { --cat: #f1f7fb; }
 .cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .cat { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; padding: 14px; text-align: left; color: var(--ink); background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-lg); box-shadow: 0 var(--lip) 0 var(--line); cursor: pointer; font: inherit; }

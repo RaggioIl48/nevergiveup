@@ -11,9 +11,9 @@ import { grade, normalize } from "../content/grade.js";
 
 const rightOf = (q) => (q.kind === "match" ? 0 : q.a);
 
-test("digital bank: at least 600 questions, balanced over eight categories and six levels", () => {
+test("digital bank: at least 600 questions, balanced over sixteen categories and six levels", () => {
   assert.ok(bank.length >= 600, String(bank.length));
-  assert.equal(CATEGORIES.length, 8);
+  assert.equal(CATEGORIES.length, 16);
   for (const c of CATEGORIES) {
     const list = bank.filter((q) => q.category === c.id);
     assert.ok(list.length >= 75, `${c.id}: ${list.length}`);

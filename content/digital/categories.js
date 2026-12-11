@@ -1,4 +1,4 @@
-// The eight categories and their topics. Small enough for the browser; the questions stay on the server.
+// The categories and their topics: eight about technology and eight from the pop world. Small enough for the browser; the questions stay on the server.
 // topic: [name, simple follow-up question (A1-B1), deeper one (B2-C2)]. The learner answers it aloud or in writing.
 export const CATEGORIES = [
   { id: "internet", name: "Internet & Digital Life", short: "Internet", icon: "Globe", topics: {
@@ -74,8 +74,83 @@ export const CATEGORIES = [
     apps: ["Creative applications", "Which app do you use to create something?", "When does inspiration become copying?"],
     storytelling: ["Digital storytelling", "Tell me about your favourite character.", "What story from your family deserves a film?"],
   } },
+  // Pop world: the same game, with the topics people enjoy. The English is still the point.
+  { id: "movies", group: "pop", name: "Movies & Series", short: "Movies", icon: "Clapperboard", topics: {
+    cinema: ["Cinema basics", "What was the last film you saw?", "What makes a film worth seeing in a cinema and not at home?"],
+    streaming: ["Streaming and series", "Do you watch series? Which one?", "Is it better to watch a series in one weekend or one episode a week?"],
+    animation: ["Animated films", "Who is your favourite cartoon character?", "Why do adults enjoy films made for children?"],
+    heroes: ["Superheroes and franchises", "Which hero would you like to be?", "Why do studios keep making sequels?"],
+    awards: ["Awards and festivals", "Do you watch award shows?", "Should prizes decide which films people watch?"],
+    behind: ["Behind the scenes", "Would you like to work on a film? Doing what?", "Which job on a film set is most underrated?"],
+    genres: ["Genres and stories", "Do you prefer comedy or horror?", "Why do we enjoy stories that frighten us?"],
+  } },
+  { id: "music", group: "pop", name: "Music & Artists", short: "Music", icon: "Music", topics: {
+    instruments: ["Instruments", "Do you play an instrument?", "Which instrument is hardest to learn, and why?"],
+    genres: ["Music genres", "What music do you listen to?", "How has your taste in music changed?"],
+    concerts: ["Concerts and festivals", "Have you been to a concert?", "Is a live concert better than a recording?"],
+    streaming: ["Listening online", "How do you listen to music?", "Do music apps help artists or hurt them?"],
+    history: ["Music history", "What music did your grandparents like?", "Which invention changed music the most?"],
+    making: ["How songs are made", "Can you sing? Do you like it?", "How much of a song is the words and how much is the sound?"],
+    world: ["Music around the world", "What music from another country do you like?", "Can music be understood without knowing the language?"],
+  } },
+  { id: "games", group: "pop", name: "Video Games & Esports", short: "Games", icon: "Gamepad2", topics: {
+    genres: ["Game genres", "What type of game do you play?", "Which genre tells the best stories?"],
+    consoles: ["Consoles and platforms", "Do you play on a phone, a console or a computer?", "Does better technology make a game better?"],
+    characters: ["Game characters", "Who is your favourite game character?", "What makes a game character memorable?"],
+    esports: ["Esports", "Have you watched people play online?", "Is playing a game for a living a real job?"],
+    history: ["Game history", "What was your first game?", "How have games changed since the first arcades?"],
+    mobile: ["Mobile and casual games", "Do you play games on the bus?", "Why are simple games so hard to stop playing?"],
+    multiplayer: ["Playing with others", "Do you play with friends or alone?", "How should players treat each other online?"],
+  } },
+  { id: "memes", group: "pop", name: "Memes & Internet Culture", short: "Memes", icon: "Laugh", topics: {
+    memes: ["What a meme is", "What meme made you laugh?", "Why does a joke change when it is shared by millions?"],
+    viral: ["Viral trends", "What was the last trend you saw?", "Why do some trends die in a week?"],
+    emojis: ["Emojis and stickers", "What is your favourite emoji?", "Can an emoji be misunderstood?"],
+    gifs: ["GIFs and reactions", "Do you send GIFs to friends?", "When does a picture say more than words?"],
+    history: ["Funny internet history", "What is the oldest meme you remember?", "What does it say about us that a silly video can go around the world?"],
+    challenges: ["Online challenges", "Have you tried an online challenge?", "When does a challenge stop being fun and become risky?"],
+    humour: ["Online humour", "What kind of jokes do you like?", "Why is humour hard to translate?"],
+  } },
+  { id: "creators", group: "pop", name: "Creators & Streaming", short: "Creators", icon: "Camera", topics: {
+    video: ["Video channels", "What channel do you watch every week?", "Why do we trust a person on a video more than a text?"],
+    live: ["Live streaming", "Have you watched a live stream?", "What does a live stream give you that a video does not?"],
+    podcasts: ["Podcasts", "Do you listen to podcasts?", "Why are podcasts good for learning a language?"],
+    short: ["Short videos", "How many short videos do you watch a day?", "What do we lose when everything is short?"],
+    business: ["How creators earn", "Would you like to be a creator?", "Is being a creator a real career?"],
+    editing: ["Editing and thumbnails", "Do you edit your photos or videos?", "When does an exciting thumbnail become a trick?"],
+    community: ["Fans and comments", "Do you write comments?", "How should a creator answer hate?"],
+  } },
+  { id: "science", group: "pop", name: "Science & Space", short: "Science", icon: "Rocket", topics: {
+    space: ["Space", "Would you like to travel into space?", "Is exploring space worth the money?"],
+    body: ["The human body", "How many hours do you sleep?", "What do you do to look after your body and mind?"],
+    physics: ["Everyday physics", "What happens when you drop a ball?", "Which law of nature surprises you most?"],
+    chemistry: ["Everyday chemistry", "What do you cook with?", "Which everyday change is really chemistry?"],
+    climate: ["Weather and climate", "What is the weather like today?", "What can one person do about climate change?"],
+    inventions: ["Inventions", "Which invention could you not live without?", "Which invention was a mistake?"],
+    myths: ["Science myths", "Have you heard a strange fact that was false?", "How do you tell science from a good story?"],
+  } },
+  { id: "history", group: "pop", name: "History & Icons", short: "History", icon: "Landmark", topics: {
+    ancient: ["Ancient worlds", "What old building do you know?", "What can ancient people teach us today?"],
+    turning: ["Turning points", "What is an important day in your country's history?", "Which event changed the world the most?"],
+    explorers: ["Explorers", "Which place would you like to discover?", "Is it right to celebrate explorers who harmed other peoples?"],
+    art: ["Art and artists", "Do you like paintings?", "Why do people pay so much for old art?"],
+    milestones: ["Technology milestones", "What did people use before phones?", "Which old invention are we still using today?"],
+    women: ["Women who changed the world", "Which woman do you admire?", "Why were so many women left out of history books?"],
+    legends: ["Myths and legends", "What legend do you know from your country?", "Why do we keep telling old stories?"],
+  } },
+  { id: "nature", group: "pop", name: "Animals & Nature", short: "Nature", icon: "PawPrint", topics: {
+    pets: ["Pets", "Do you have a pet?", "What do we owe the animals that live with us?"],
+    wild: ["Wild animals", "What is your favourite wild animal?", "Should wild animals live in zoos?"],
+    ocean: ["Oceans", "Do you like the sea?", "Why do we know so little about the deep sea?"],
+    birds: ["Birds and insects", "What animals do you see in your city?", "Why do small animals matter so much?"],
+    plants: ["Plants and food", "What plants do you have at home?", "Where should our food come from in the future?"],
+    weather: ["Seasons and weather", "What is your favourite season?", "How does the weather change the way people live?"],
+    care: ["Protecting nature", "Do you recycle?", "What would you do first to protect nature in your city?"],
+  } },
 ];
 export const categoryById = new Map(CATEGORIES.map((c) => [c.id, c]));
+export const GROUPS = [["tech", "Tech world"], ["pop", "Pop world"]];
+export const groupOf = (c) => c.group || "tech";
 export const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
 export const MODES = {
