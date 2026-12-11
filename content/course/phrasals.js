@@ -35,7 +35,7 @@ export const phrasals = [
       trap: ["His career took off it in 2020.", "His career took off in 2020.", "In this meaning there is no object: the career itself takes off."],
       tense: ["Put it in the present perfect: “The app took off.” Use “has”.", "The app has taken off"],
       formal: ["The project suddenly became successful.", "The project suddenly took off|The project [really|] took off [suddenly|]"],
-      tr: ["Su negocio despegó el año pasado.", "[His|Her|Their|Your] business [really|] took off last year"],
+      tr: ["Su negocio despegó el año pasado.", "[His|Her|Their|Your] business [|really] took off last year"],
       dlg: ["work", [["A", "I hear you've hired three more people."], ["B", "We had to. Things were quiet for months, and then orders took off in May."]], "What happened in May?", ["Orders suddenly increased", "Orders were cancelled", "Three people left", "The company closed"], 0],
       ask: "Think of a product, app or person that suddenly became popular. Why do you think it took off?",
     }),

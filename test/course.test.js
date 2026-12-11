@@ -107,6 +107,7 @@ test("answers: other right answers are accepted and ungrammatical ones are not",
     ["ff.eventually#word", "finally"], ["ff.actually#translate", "I actually don't like coffee"], ["c1-nuance-1-9", "It seems you have misunderstood the question"], ["pv.find-out.discover#tense", "They found the truth out"],
     ["co.do-someone-a-favour#form", "do me a favor"], ["ff.realise#form", "realize"], ["pv.look-after.care#tense", "I looked after my neighbor's cat"], ["pv.take-up.hobby#formal", "She took up practicing yoga in March"],
     ["pv.take-off.time-off#translate", "I took 2 days off"], ["pv.get-over.recover#translate", "I haven't got over the break-up yet"], ["pv.work-out.exercise#translate", "I work out twice per week"], ["ex.its-up-to-you#translate", "It is up to you if we go by train"],
+    ["id.hit-the-nail-on-the-head#form", "hit the nail on the head"], ["ex.as-far-as-i-know#translate", "As far as I know, he hasn't got a car"], ["id.get-cold-feet#translate", "On the last day he got cold feet"], ["pv.take-off.succeed#translate", "Last year his business took off"],
   ];
   for (const [id, answer] of accepts) assert.ok(grade(items.get(id), answer), `${id}: ${answer}`);
   for (const [id, answer] of [["pv.run-out-of.finish#formal", "We have ran out of money"], ["pv.run-out-of.finish#translate", "We have ran out of time"], ["pv.look-forward-to.anticipate#formal", "We are look forward to your reply"]]) assert.ok(!grade(items.get(id), answer), id);
@@ -122,6 +123,11 @@ test("usesTarget: finds the expression in any tense and split, and not when it i
   assert.ok(usesTarget("My sister did me a big favor last week", card("co.do-someone-a-favour")));
   assert.ok(usesTarget("It was the best decision I have ever made", card("co.make-a-decision")));
   assert.ok(usesTarget("I only realized it the next morning", card("ff.realise")));
+  assert.ok(usesTarget("My dad picked my brother and me up from school every day", card("pv.pick-up.collect")));
+  assert.ok(usesTarget("People take their shoes and coats off at the door", card("pv.take-off.remove")));
+  assert.ok(usesTarget("My grandmother brought my sister and me up in Lima", card("pv.bring-up.raise")));
+  assert.ok(usesTarget("He let my sister and me down last weekend", card("pv.let-down.disappoint")));
+  assert.ok(!usesTarget("The decision was hard because I made dinner late", card("co.make-a-decision")));
   assert.ok(!usesTarget("I take the bus and get off near my house", card("pv.take-off.remove")));
 });
 

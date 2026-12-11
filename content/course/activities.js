@@ -34,6 +34,8 @@ export function cardsOf(entries) {
 
 // "sensato (no “sensible”)" would give the answer away among the options.
 const bare = (es) => es.replace(/ \(no “[^”]*”\)/, "");
+const STATEMENT = /^(I|he|she|we|they|the|my|his|her|their|your)\b/i;
+const TIME = /^(.+) (yesterday|today|at night|in the evening|in the end|last year|on Mondays|on the last day|(?:two|2) years ago|at (?:six|6|six o'clock|nine|9))$/;
 const PRONOUN = /^(me|you|him|her|it|us|them)$/i;
 
 // The sentence to put in order, with every order that is also right. Only one sentence at a time, because two
@@ -137,13 +139,18 @@ export function activitiesFor(card, deck) {
     });
   }
   // Several translations are right, so the task names the one it wants. With collocations, only the noun: the verb is the point.
+  // The time can also go first: "Last year his business took off".
+  const answers = variants(card.tr[1]);
+  const timeFirst = answers.filter((a) => STATEMENT.test(a) && TIME.test(a)).map((a) => a.replace(TIME, (_, before, time) => `${time} ${before}`));
   add("translate", "apply", "writing", "translation", {
-    kind: "transform", q: `Say it in English: “${card.tr[0]}” Use “${card.type === "collocation" ? card.term.split(" ").at(-1) : card.term}”.`, a: variants(card.tr[1]), hints: [card.pattern ? `Pattern: ${card.pattern}.` : `Meaning: ${card.def}.`], why: `Remember: ${card.trap[2]}`,
+    kind: "transform", q: `Say it in English: “${card.tr[0]}” Use “${card.type === "collocation" ? card.term.split(" ").at(-1) : card.term}”.`, a: [...answers, ...timeFirst], hints: [card.pattern ? `Pattern: ${card.pattern}.` : `Meaning: ${card.def}.`], why: `Remember: ${card.trap[2]}`,
   });
   add("produce", "produce", "production", "personal", { kind: "produce", q: card.ask, target: card.term, model: third[1].replace(/[{}]/g, ""), why: "" });
   return out;
 }
 
+// "pick my brother and me up" is one verb. "take the bus and get off" is two.
+const NOT_NEW_CLAUSE = "(?!(?:but|so|then|because|when) |(?:and|or) (?:get|gets|got|go|goes|went|come|comes|came|put|puts|turn|turns|turned|set|sets|give|gives|gave|look|looks|looked|run|runs|ran|carry|carries|carried|jump|jumped|log|logged|switch|switched) )";
 const IRREGULAR = { do: ["did", "done", "does"], get: ["got", "gotten"], make: ["made"], break: ["broke", "broken"], take: ["took", "taken"], realise: ["realize", "realized", "realizes", "realizing"] };
 
 // Did the learner use the target, in any tense, also with words in the middle ("pick my sister up")?
@@ -160,14 +167,14 @@ export function usesTarget(text, card) {
   for (const w of IRREGULAR[verb] || []) verbs.add(w);
   const tail = base.slice(1).map((w) => loose(w)).filter(Boolean);
   if (card.type === "false-friend") return new RegExp(` (${[...verbs].join("|")}) `).test(said);
-  if (card.type === "pv") return new RegExp(` (${[...verbs].join("|")}) (?:(?!(?:and|but|or|so|then|because) )[a-z0-9']+ ){0,4}?${tail.join(" ")} `).test(said);
+  if (card.type === "pv") return new RegExp(` (${[...verbs].join("|")}) (?:${NOT_NEW_CLAUSE}[a-z0-9']+ ){0,5}?${tail.join(" ")} `).test(said);
   // Collocations and idioms: the verb in any form and the other key words close behind it.
   const key = tail.filter((w) => !["a", "an", "the", "to", "you", "your", "someone", "up", "of", "on", "in"].includes(w));
   if (card.type === "collocation" || /^(break|hit|get|cost)$/.test(verb)) {
     const any = `(?:${[...verbs].join("|")})`;
     const rest = key.map((w) => `${w}s?`).join(" ([a-z0-9']+ ){0,3}?");
     // Also the other way round: "the best decision I have ever made".
-    return new RegExp(` ${any} ([a-z0-9']+ ){0,5}?${rest} | ${rest} ([a-z0-9']+ ){0,5}?${any} `).test(said);
+    return new RegExp(` ${any} ([a-z0-9']+ ){0,5}?${rest} | ${rest} (?:${NOT_NEW_CLAUSE}[a-z0-9']+ ){0,5}?${any} `).test(said);
   }
   return said.includes(` ${loose(card.term)} `) || said.includes(` ${loose(card.term).replace("it's ", "")} `);
 }

@@ -204,7 +204,7 @@ export const vocab = [
   }),
   C("idiom", "B2", "hit the nail on the head", "say exactly what is true or important", "dar en el clavo", {
     ex: [["work", "You {hit the nail on the head}: we need more time."], ["media", "The article {hits the nail on the head}."], ["study", "Her comment {hit the nail on the head}."]],
-    key: ["Exactly! You've hit the nail on the ___.", "head"], not: ["broke the ice", "got cold feet", "cost an arm and a leg"],
+    key: ["Exactly! You've hit the nail on the ___.", "head"], formAlso: ["hit the nail on the head"], not: ["broke the ice", "got cold feet", "cost an arm and a leg"],
     trap: ["You gave in the nail.", "You hit the nail on the head.", "Don't translate “dar en el clavo” word by word."],
     tr: ["Diste en el clavo.", "You [hit|'ve hit|have hit] the nail on the head"],
     dlg: ["work", [["A", "I don't think people dislike the app. They just don't understand the first screen."], ["B", "You've hit the nail on the head."]], "What does B think of A's opinion?", ["It is completely right", "It is confusing", "It is too late", "It is unkind"], 0],
@@ -224,7 +224,7 @@ export const vocab = [
     ex: [["work", "{As far as I know}, the office is closed on Monday."], ["friends", "They're still together, {as far as I know}."], ["travel", "{As far as I know}, you don't need a visa."]],
     key: ["As ___ as I know, she still lives in Rome.", "far"], not: ["As soon as I know", "As well as I know", "As long as I know"],
     trap: ["That I know, the shop is open.", "As far as I know, the shop is open.", "“Que yo sepa” is “as far as I know”, not “that I know”."],
-    tr: ["Que yo sepa, él no tiene auto.", "As far as I know, he [doesn't|does not] have a car|As far as I know, he [doesn't|does not] drive"],
+    tr: ["Que yo sepa, él no tiene auto.", "As far as I know, he [doesn't have a|does not have a|hasn't got a|has not got a|has no] car|As far as I know, he [doesn't|does not] drive"],
     dlg: ["study", [["A", "Is the exam on Thursday?"], ["B", "As far as I know, yes, but check the website."]], "How sure is B?", ["Fairly sure, but not completely", "One hundred per cent sure", "B thinks it is wrong", "B has no idea"], 0],
     rel: ["I think so", "to the best of my knowledge (formal)"],
     ask: "A tourist asks you about opening hours and transport in your town. Answer, and show what you are not completely sure about.",
