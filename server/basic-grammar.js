@@ -43,12 +43,24 @@ const AFTER_NOUN = set("and or but because so that who which is are was were hav
 const SUBJECTS = set("i you he she it we they");
 
 const FUTURE_TIME = [["tomorrow"], ["next", "week"], ["next", "month"], ["next", "year"], ["next", "weekend"], ["next", "summer"]];
-// Timetable and arranged uses of the present ("tomorrow I leave at eight") are correct, so those verbs are left out.
-const FUTURE_VERBS = set("go travel visit buy study work eat cook play see help call write take make do have talk speak send pay clean wash learn teach read watch sleep rest meet");
+// The present is right for timetables and arrangements ("tomorrow I leave at eight", "next week I have an exam"),
+// so the verbs that often name one are left out.
+const FUTURE_VERBS = set("go visit buy study eat cook help call write take make do talk speak send pay clean wash learn read watch sleep rest");
 const TIME_CLAUSE = set("when if before after until unless while once as");
 const BE = set("am is are was were i'm he's she's it's you're we're they're isn't aren't wasn't weren't there's that's");
 const PAST = set("went ate saw had did was were bought came took made got gave found told thought said felt left met knew began drank drove flew forgot grew heard kept lost paid ran sat sent sang slept spoke spent swam taught wore won wrote brought broke chose fell held stood understood woke");
 const SURE_PAST = new Set([...PAST].filter((w) => !["had", "did", "was", "were", "left", "found"].includes(w)));
+
+const isVerb = (w) => VERB_S.has(w) || S_FORMS.has(w) || PAST.has(w) || BE.has(w) || ["have", "has"].includes(w) || /[a-z]{2}ed$/.test(w);
+// "My cousin Ana and my brother live here": two people share the verb when nothing between the first one and "and" is a verb.
+function sharesVerb(tokens, and) {
+  let verb = false;
+  for (let i = and - 1; i >= Math.max(0, and - 8); i -= 1) {
+    if (PEOPLE.has(tokens[i]) || SUBJECTS.has(tokens[i]) || tokens[i] === "me") return !verb;
+    if (isVerb(tokens[i])) verb = true;
+  }
+  return !verb;
+}
 
 const range = (structure, start, end, better) => ({ structure, start, end, better });
 
@@ -71,7 +83,7 @@ export function readTranscript(tokens) {
       else {
         const before = back(i, 1)[0] ?? "";
         // "He and she work": two people, so no -s. After a whole clause, "and she work" is an error.
-        const pair = before === "and" && (i < 3 || SUBJECTS.has(t(i - 2)) || PEOPLE.has(t(i - 2)) || OWNER.has(t(i - 3)) || (noun && ["the", "a"].includes(t(i - 3))));
+        const pair = before === "and" && (i < 3 || sharesVerb(tokens, i - 1) || SUBJECTS.has(t(i - 2)) || PEOPLE.has(t(i - 2)) || OWNER.has(t(i - 3)) || (noun && ["the", "a"].includes(t(i - 3))));
         const free = !pair && !NO_S_BEFORE.has(before) && !(noun && PREPOSITIONS.has(before)) && !back(i, 4).some((w) => SUBJUNCTIVE.has(w));
         // "it" is also an object ("make it work", "I love it have you seen"), so only its negative form is certain.
         const negative = verb === "don't" || verb === "dont";
@@ -97,7 +109,8 @@ export function readTranscript(tokens) {
       wrong.push(range("future", i, s + 1, `${time.join(" ")} ${t(s) === "i" ? "I" : t(s)} will ${t(s + 1)}`));
     }
     if (t(i) === "will" || t(i) === "won't" || /^(i|you|he|she|it|we|they)'ll$/.test(t(i)) || t(i) === "gonna" || (t(i) === "going" && t(i + 1) === "to")) right.push(range("future", i, i));
-    if (t(i) === "people" && t(i + 1) === "is" && !PREPOSITIONS.has(t(i - 1)) && !["the", "these", "those"].includes(t(i - 1))) wrong.push(range("be_agreement", i, i + 1, "people are"));
+    // "Helping people is important": the subject is the activity.
+    if (t(i) === "people" && t(i + 1) === "is" && !back(i, 4).some((w) => w.endsWith("ing")) && !PREPOSITIONS.has(t(i - 1)) && !["the", "these", "those"].includes(t(i - 1))) wrong.push(range("be_agreement", i, i + 1, "people are"));
     if ((t(i) === "i" && t(i + 1) === "am") || (["he", "she", "it"].includes(t(i)) && t(i + 1) === "is") || (["we", "you", "they", "people"].includes(t(i)) && t(i + 1) === "are")) right.push(range("be_agreement", i, i + 1));
     else if (/^(i'm|he's|she's|it's|we're|you're|they're)$/.test(t(i))) right.push(range("be_agreement", i, i));
     if (SURE_PAST.has(t(i))) right.push(range("past_simple", i, i));
@@ -116,7 +129,8 @@ const CHANGES = {
   third_person_s: (gone, added) => gone.some((w) => added.includes(thirdOf(w))),
   plural: (gone, added) => gone.some((w) => added.includes(pluralOf(w))) || (gone.some((w) => /^(childs|childrens|mans|womans|peoples|persons)$/.test(w)) && added.some((w) => PLURALS.has(w))),
   future: (gone, added, said) => added.some((w) => ["will", "won't", "going"].includes(w) || w.endsWith("'ll")) && !said.some((w) => ["will", "won't", "going", "gonna", "can", "must", "should", "might", "may", "would"].includes(w) || w.endsWith("'ll"))
-    && !said.some((w, i) => BE.has(w) && said[i + 1]?.endsWith("ing")),
+    && !said.some((w, i) => BE.has(w) && said[i + 1]?.endsWith("ing"))
+    && !said.some((w, i) => w === "have" && SUBJECTS.has(said[i - 1])), // "tomorrow I have an exam" is correct
   be_agreement: (gone, added) => added.some((w) => BE.has(w)),
   do_support: (gone, added) => added.some((w) => /^(do|does|did|don't|doesn't|didn't)$/.test(w)),
   past_simple: (gone, added) => gone.some((w) => !PAST.has(w)) && added.some((w) => PAST.has(w) || w.endsWith("ed")),

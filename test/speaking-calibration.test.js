@@ -125,3 +125,20 @@ test("evidence from the model counts only when it was said and changes that stru
 test("every structure has what the learner needs to fix it", () => {
   for (const [id, s] of Object.entries(STRUCTURES)) for (const key of ["name", "rule", "es", "practice"]) assert.ok(s[key]?.length > 8 || key === "name", `${id}.${key}`);
 });
+
+test("correct plans, groups of people and -ing subjects are never reported as basic errors", () => {
+  for (const ok of [
+    "tomorrow I have an exam at nine and next week I have a job interview and next month I have my sister's wedding",
+    "next week we play against Barcelona and tomorrow we meet at eight", "tomorrow I work until six and next week we travel to Lima",
+    "helping people is important to me", "meeting new people is fun",
+    "my cousin Ana and my brother live in Quito", "on Sundays me and my brother play football", "my best friend Carlos and my sister work in the same office",
+    "in my house my father cooks and my cousin Ana and my brother wash the dishes",
+  ]) assert.equal(pattern(ok), "none", `${ok}: ${JSON.stringify(basicGrammar(ok).structures.map((s) => s.errors))}`);
+  const exam = "I am quite busy these days because I am finishing my degree. Tomorrow I have an exam at nine, so tonight I will review my notes. Next week I have a job interview with a company that I really like. And next month I have my sister's wedding, which means that everybody in my family is nervous.";
+  const c = { quotes: ["because I am finishing my degree", "so tonight I will review my notes", "which means that"] };
+  assert.equal(cleanSpeakingFeedback(answer(c, { level: "B2" }), exam).level, "B2");
+  assert.equal(pattern("tomorrow I have an exam", [{ structure: "future", said: "tomorrow I have an exam", better: "tomorrow I will have an exam", verdict: "wrong" }]), "none", "not even when the model says so");
+  // What really is wrong is still found.
+  assert.notEqual(pattern("tomorrow I go to the university and next week I buy a car"), "none");
+  assert.notEqual(pattern("my sister studies and my brother live in Quito"), "none");
+});
