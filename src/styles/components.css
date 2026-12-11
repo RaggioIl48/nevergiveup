@@ -204,7 +204,7 @@
 .splash-story { max-width: 34ch; font-family: var(--font-display); font-size: 1.1rem; line-height: 1.4; min-height: 4.2em; }
 .splash-status { color: var(--muted); font-size: 0.85rem; }
 
-.feedback-head .scene-sm { margin-left: auto; margin-top: -26px; }
+.feedback-head .scene-sm { margin: 10px 14px 0 auto; }
 .result-scene { width: min(260px, 70vw); margin: 0 auto; }
 .story-card { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-lg); }
 .story-card .scene { width: 96px; flex: none; }
@@ -694,7 +694,7 @@ a.path-item:hover { background: var(--fill); }
 .hint-btn { align-self: center; display: inline-flex; align-items: center; gap: 6px; }
 .script summary { font-weight: 700; min-height: 40px; display: flex; align-items: center; cursor: pointer; }
 .script ul { display: flex; flex-direction: column; gap: 6px; }
-.action-bar.feedback { max-height: 62dvh; overflow-y: auto; }
+.action-bar.feedback { max-height: 62dvh; }
 .produce-result { display: flex; flex-direction: column; gap: 10px; }
 .verdict { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--r-sm); background: var(--info-soft); }
 .verdict > b { display: flex; align-items: center; gap: 8px; }
@@ -764,9 +764,9 @@ a.path-item:hover { background: var(--fill); }
 .q-label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--cat); }
 .q-level { padding: 0 8px; border: 2px solid currentColor; border-radius: 999px; font-size: 0.8125rem; }
 .game-stat.score { color: var(--xp-text); }
-.action-bar.feedback.long { max-height: 78dvh; overflow: hidden; }
+.action-bar.feedback.long { max-height: 78dvh; }
 .feedback-body { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
-.action-bar.long .key { flex-shrink: 0; }
+.action-bar.feedback > .key, .feedback-head { flex-shrink: 0; }
 .after { display: flex; flex-direction: column; gap: 12px; max-width: 65ch; }
 .after-es { color: var(--ink); padding-left: 12px; border-left: 3px solid var(--info); }
 .after h3 { margin: 0 0 6px; font-size: 1rem; }

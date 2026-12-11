@@ -94,15 +94,15 @@ export function runPlayer({ root, source, quiet = false, hints = true, header = 
     action.className = `action-bar feedback ${ok ? "good" : "bad"}`;
     const more = extra?.(current, ok);
     action.classList.toggle("long", Boolean(more));
+    const head = h("div", { class: "feedback-head" }, icon(ok ? "Check" : "X", 28), h("strong", {}, ok ? "Correct" : "Almost"), scene(ok ? "bonk" : "taunt", { small: true }));
     const parts = [
-      h("div", { class: "feedback-head" }, icon(ok ? "Check" : "X", 28), h("strong", {}, ok ? "Correct" : "Almost"), scene(ok ? "bonk" : "taunt", { small: true })),
       answer ? h("p", { class: "feedback-answer" }, "Answer: ", h("b", {}, answer)) : null,
       current.why ? h("p", { class: "feedback-why" }, current.why) : null,
       current.script ? h("details", { class: "script", open: !ok }, h("summary", {}, "Read the conversation"), h("ul", {}, current.script.map((l) => h("li", {}, h("b", {}, `${l.who}: `), l.text)))) : null,
       more,
     ].filter(Boolean);
-    // With more to read, the text scrolls and the button stays in sight.
-    action.replaceChildren(...(more ? [h("div", { class: "feedback-body", tabindex: "0", role: "region", "aria-label": "Explanation" }, parts)] : parts),
+    // Only the text scrolls: the mascots and the button stay in sight, and nothing cuts them.
+    action.replaceChildren(head, h("div", { class: "feedback-body", tabindex: more ? "0" : null, role: "region", "aria-label": "Explanation" }, parts),
       h("button", { class: "key wide " + (ok ? "key-good" : "key-bad"), type: "button", autofocus: true, onClick: () => advance(ok) }, "Continue"));
     action.querySelector(".key").focus();
   };
