@@ -48,6 +48,7 @@ const plan = [
   ] },
   { id: "b1-idioms", level: "B1", title: "Say it like a friend", goal: "Use expressions you will hear in any conversation.", lessons: [
     ["Easy, ill, your choice", "I can understand and use three very common expressions.", [...idm("a-piece-of-cake", "under-the-weather"), "ex.its-up-to-you"]],
+    ["Small phrases, big help", "I can add information, show doubt and say that an effort is justified.", ["ex.by-the-way", "ex.as-far-as-i-know", "ex.its-worth-it"]],
   ] },
   { id: "b2-phrasals", level: "B2", title: "Phrasal verbs with attitude", goal: "Express success, disappointment and conflict.", lessons: [
     ["Ideas that work", "I can describe how ideas are born, grow and end.", pv("come-up-with.invent", "take-off.succeed", "work-out.end-well")],

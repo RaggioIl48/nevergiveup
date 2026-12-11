@@ -127,6 +127,28 @@ test("Groq model that no longer exists: tries known models, then the ones the ke
   }
 });
 
+test("production check: needs a verdict, and a correction must quote the learner", async () => {
+  const { aiCoach } = await import("../server/coach.js");
+  const saved = { fetch: globalThis.fetch, env: { ...process.env } };
+  let answer;
+  try {
+    Object.assign(process.env, { AI_PROVIDERS: "deepseek", DEEPSEEK_API_KEY: "k" });
+    globalThis.fetch = async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(answer) } }] }), { status: 200, headers: { "content-type": "application/json" } });
+    const ask = () => aiCoach.checkUse({ target: "give up", meaning: "stop a habit", text: "Finally I gave up to smoke.", task: "Talk about a habit.", spoken: false });
+    answer = { correct: true, said: "", better: "", why: "Right tense." };
+    assert.deepEqual(await ask(), { correct: true, why: "Right tense." });
+    answer = { correct: false, said: "gave up to smoke", better: "gave up smoking", why: "Use -ing." };
+    assert.deepEqual(await ask(), { correct: false, said: "gave up to smoke", better: "gave up smoking", why: "Use -ing." });
+    answer = { correct: false, said: "gives up smoke", better: "x", why: "y" };
+    await assert.rejects(ask(), /quote/);
+    answer = { why: "maybe" };
+    await assert.rejects(ask(), /verdict/);
+  } finally {
+    globalThis.fetch = saved.fetch;
+    for (const k of ["AI_PROVIDERS", "DEEPSEEK_API_KEY"]) if (k in saved.env) process.env[k] = saved.env[k]; else delete process.env[k];
+  }
+});
+
 test("four-level scale for writing, and phrasal verb detection", async () => {
   const { calibrateWriting } = await import("../server/coach.js");
   const { usesPhrasal, phrasalById } = await import("../content/phrasal-verbs.js");
