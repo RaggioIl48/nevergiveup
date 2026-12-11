@@ -9,6 +9,7 @@ import { levelFromDifficulty } from "../content/grade.js";
 import { validateSong, parseVideoId, SONG_GENRES, SONG_LEVELS } from "../content/songs.js";
 import { aiCoach, NO_KEY_REASON } from "./coach.js";
 import { mountCourse } from "./course.js";
+import { mountPlacement } from "./placement.js";
 import { phrasalById, usesPhrasal } from "../content/phrasal-verbs.js";
 
 async function youtubeTitle(videoId) {
@@ -262,6 +263,9 @@ export function createApp(db, { inviteCode, adminKey = "", production = false, d
 
   app.get("/api/me", requireUser, (req, res) => res.json(profile(req.user, tzOf(req))));
 
+  mountPlacement(app, { db, requireUser, addXp, tzOf, coach });
+
+  // The quick check: a provisional level in five minutes, without writing or speaking.
   app.post("/api/diagnostic", requireUser, (req, res) => {
     const ids = new Set(diagnostic.map((d) => d.id));
     const results = cleanResults(req.body?.results, (id) => ids.has(id));

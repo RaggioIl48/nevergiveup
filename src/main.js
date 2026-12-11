@@ -58,6 +58,7 @@ const lazy = (load) => async () => {
   }
 };
 const course = lazy(() => import("./views/course.js"));
+const placement = lazy(() => import("./views/placement.js"));
 const challenge = lazy(() => import("./views/challenge.js"));
 // Pages with the menu around them.
 const PAGES = {
@@ -71,7 +72,8 @@ const PAGES = {
 const LABS = { speaking: speakingView, listening: listeningView, exams: examsView, exam: examView, writing: writingView, songs: songsView, "song-add": songAddView, song: songView, phrasal: phrasalView, shadowing: shadowingView, shadow: shadowItemView };
 // Full screen, one thing at a time.
 const FOCUS = {
-  lesson: async (...a) => { await course(); return lessonView(...a); }, diagnostic: diagnosticView,
+  lesson: async (...a) => { await course(); return lessonView(...a); }, "quick-check": diagnosticView,
+  diagnostic: async (...a) => (await placement()).placementView(...a),
   learn: async (...a) => (await course()).learnView(...a),
   review: async (...a) => (await course()).dailyReviewView(...a),
 };

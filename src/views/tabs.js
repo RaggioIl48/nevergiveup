@@ -3,6 +3,7 @@ import { h } from "../dom.js";
 import { icon } from "../icons.js";
 import { scene, storyLine } from "../mascot.js";
 import { writingPrompts } from "../../content/labs.js";
+import { SECTIONS } from "../../content/placement/scale.js";
 import { phrasalOfDay } from "../../content/phrasal-verbs.js";
 
 const ago = (iso) => {
@@ -52,7 +53,7 @@ export async function homeView(root, ctx) {
     h("p", {}, due ? "Words, phrasal verbs and grammar that you are about to forget." : next ? next.goal : "Play a challenge round or practise speaking."),
     h("a", { class: "key key-primary wide", href: due ? "#/review" : next ? lessonHref(next) : "#/challenge" }, due ? "Start the review" : next ? "Start the lesson" : "Play a round")));
   if (due && next) root.append(h("a", { class: "row", href: lessonHref(next) }, h("span", { class: "row-icon" }, icon("Play", 24)), h("span", { class: "row-text" }, h("small", {}, `Continue · ${next.unit}`), h("b", {}, next.title)), icon("ChevronRight", 22)));
-  if (!me.user.level) root.append(h("a", { class: "row", href: "#/diagnostic" }, h("span", { class: "row-icon" }, icon("Target", 24)), h("span", { class: "row-text" }, h("b", {}, "Find my level"), h("small", {}, "A short check opens the lessons that suit you")), icon("ChevronRight", 22)));
+  if (!me.user.level) root.append(h("a", { class: "row", href: "#/diagnostic" }, h("span", { class: "row-icon" }, icon("Target", 24)), h("span", { class: "row-text" }, h("b", {}, "Find my level"), h("small", {}, "A TOEFL-style test of your four skills, or a 5-minute check")), icon("ChevronRight", 22)));
 
   root.append(h("div", { class: "home-grid" },
     h("a", { class: "tile big", href: `#/path/${level.level}` }, h("small", {}, `Level ${level.level}`), h("b", {}, `${level.done} of ${level.total} lessons`), bar(share(level.done, level.total), `Level ${level.level} progress`)),
@@ -161,6 +162,7 @@ export async function meView(root, ctx) {
   const me = await ctx.refresh();
   const { entries } = await api("/writing");
   const health = await api("/health").catch(() => null);
+  const [test] = (await api("/placement").catch(() => ({ results: [] }))).results;
   const saving = health?.backup?.problem
     ? h("p", { class: "storage-warn", role: "status" }, h("b", {}, "Accounts are not being saved. "), health.backup.problem)
     : "";
@@ -170,12 +172,15 @@ export async function meView(root, ctx) {
     h("p", { class: "muted" }, me.user.level ? `Estimated level: ${me.user.level}` : "Not assessed yet"),
     stats(me, health),
     weekChart(me),
-    me.user.skills ? h("section", { class: "block" }, h("h2", {}, "Skill breakdown"),
+    test ? h("section", { class: "block" }, h("h2", {}, "Your four skills"),
+      h("ul", { class: "skills" }, Object.entries(SECTIONS).filter(([id]) => test.sections[id]).map(([id, { name }]) =>
+        h("li", {}, h("span", {}, name), h("div", { class: "progress-track" }, h("div", { class: "progress-fill", style: `width:${Math.round(((test.sections[id].score - 1) / 5) * 100)}%` })), h("b", {}, test.sections[id].cefr)))))
+    : me.user.skills ? h("section", { class: "block" }, h("h2", {}, "Skill breakdown"),
       h("ul", { class: "skills" }, Object.entries(me.user.skills).map(([k, v]) =>
         h("li", {}, h("span", {}, SKILL_NAMES[k] || k), h("div", { class: "progress-track" }, h("div", { class: "progress-fill", style: `width:${v}%` })), h("b", {}, `${v}%`))))) : "",
     h("section", { class: "block" }, h("h2", {}, "Recent writing"),
       entries.length ? h("ul", { class: "history" }, entries.slice(0, 5).map((e) => h("li", {}, `${writingPrompts.find((p) => p.id === e.promptId)?.type ?? "Text"} · ${e.words} words · ${e.score ? `score ${e.score}` : "not graded"}`))) : h("p", { class: "muted" }, "No saved writing yet.")),
     h("div", { class: "stack" },
-      h("a", { class: "key key-quiet wide", href: "#/diagnostic" }, icon("Target", 20), me.user.level ? "Retake the level check" : "Find my level"),
+      h("a", { class: "key key-quiet wide", href: "#/diagnostic" }, icon("Target", 20), me.user.level ? "Level test and results" : "Find my level"),
       h("button", { class: "key key-quiet wide", type: "button", onClick: async () => { await api("/logout", {}); ctx.me = null; ctx.go("#/home"); } }, icon("LogOut", 20), "Log out")));
 }

@@ -45,6 +45,9 @@ export const START_INDEX = {
   "B1+": firstB1 + 3,
   B2: firstB2,
   "B2+": firstB2 + 3,
+  // The practice units end at B2, so everything is open above it.
+  C1: firstB2 + 3,
+  C2: firstB2 + 3,
 };
 
 export { units, lessonOrder, diagnostic, LESSON_SIZE };

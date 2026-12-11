@@ -124,6 +124,15 @@ export function openDb(file = process.env.DB_FILE || "data/upword.db") {
       points INTEGER NOT NULL,
       PRIMARY KEY (game_id, user_id)
     );
+    -- Level test: one row per attempt. state holds the tasks, the answers and the coach's reviews as JSON.
+    CREATE TABLE IF NOT EXISTS placement_tests (
+      id TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      state TEXT NOT NULL,
+      result TEXT,
+      created_at INTEGER NOT NULL,
+      finished_at INTEGER
+    );
   `);
   // Older databases (and restored backups) predate song genres.
   if (!db.prepare("PRAGMA table_info(songs)").all().some((c) => c.name === "genre")) db.exec("ALTER TABLE songs ADD COLUMN genre TEXT NOT NULL DEFAULT 'Other'");
