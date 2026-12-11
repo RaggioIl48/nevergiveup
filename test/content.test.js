@@ -113,3 +113,10 @@ test("every lesson attempt includes a speaking item", async () => {
     for (let i = 0; i < 20; i += 1) assert.ok(drawLesson(lesson).some((e) => e.kind === "shadow"), lesson.id);
   }
 });
+
+test("every accepted word order uses exactly the words on the screen", async () => {
+  const { items } = await import("../content/course/index.js");
+  const words = (text) => text.toLowerCase().replace(/[.?,!]/g, "").split(/\s+/).filter((w) => w && w !== "/").sort().join(" ");
+  const orders = [...units.flatMap((u) => u.lessons.flatMap((l) => l.pool)), ...items.values()].filter((i) => i.kind === "order");
+  for (const item of orders) for (const answer of item.a) assert.equal(words(answer), words(item.q), item.id);
+});

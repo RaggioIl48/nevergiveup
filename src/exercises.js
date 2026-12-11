@@ -4,6 +4,9 @@ import { speak, playScript, canListen, listen, stopSpeaking } from "./audio.js";
 import { similarity, normalize } from "../content/grade.js";
 import { shuffle } from "../content/index.js";
 
+// Word-order answers may have no punctuation, so the task says which one it wants.
+const QUESTION = /^(now )?(what|where|when|why|how|who|which|is|are|am|was|were|do|does|did|can|could|have|has|will|would|should|to what extent)\b/i;
+
 const PROMPTS = {
   choice: "Choose the correct answer",
   read: "Read and answer",
@@ -107,7 +110,7 @@ const RENDERERS = {
     };
     const order = shuffle(words.map((word, id) => ({ word, id })));
     draw();
-    return [h("p", { class: "stem muted" }, "Tap the words in order."), line, bank];
+    return [h("p", { class: "stem muted" }, QUESTION.test(ex.a[0]) ? "Make a question." : "Make a sentence."), line, bank];
   },
   match: (ex, api) => {
     const left = ex.pairs.map((p) => p[0]);
