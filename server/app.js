@@ -263,7 +263,7 @@ export function createApp(db, { inviteCode, adminKey = "", production = false, d
 
   app.get("/api/me", requireUser, (req, res) => res.json(profile(req.user, tzOf(req))));
 
-  mountPlacement(app, { db, requireUser, addXp, tzOf, coach });
+  const placement = mountPlacement(app, { db, requireUser, addXp, tzOf, coach });
 
   // The quick check: a provisional level in five minutes, without writing or speaking.
   app.post("/api/diagnostic", requireUser, (req, res) => {
@@ -292,7 +292,8 @@ export function createApp(db, { inviteCode, adminKey = "", production = false, d
     if (above && above.n >= 2 && above.ok / above.n >= 0.4) estimate += 0.5;
     const level = levelFromDifficulty(estimate);
     const skills = Object.fromEntries([...bySkill].map(([k, v]) => [k, Math.round((v.ok / v.n) * 100)]));
-    db.prepare("UPDATE users SET level = ?, level_score = ?, skills = ? WHERE id = ?").run(level, estimate, JSON.stringify(skills), req.user.id);
+    // A full level test says more than this check, so its level stays.
+    if (!placement.hasResult(req.user.id)) db.prepare("UPDATE users SET level = ?, level_score = ?, skills = ? WHERE id = ?").run(level, estimate, JSON.stringify(skills), req.user.id);
     recordResults(req.user.id, results, false);
     if (!req.user.level) addXp(req.user.id, 20, tzOf(req));
     res.json({ level, skills, startIndex: START_INDEX[level] });

@@ -140,3 +140,26 @@ test("level test: marking accepts other right orders and small slips of the reco
   assert.equal(cleanAnswer(taskById.get("we.1"), { x: 1 }), "");
   assert.equal(roadFor(abilityOf([]).mean), "mid");
 });
+
+test("a part that nobody read never scores above what a reading could give", () => {
+  const state = { modules: {}, answers: {} };
+  for (const m of MODULES) {
+    state.modules[m.id] = drawModule(m.id, state, {});
+    for (const t of state.modules[m.id].map((id) => taskById.get(id))) state.answers[t.id] = t.type === "reply" ? t.a : t.questions ? t.questions.map((q) => q.a) : t.type === "words" ? t.missing : t.type === "build" ? t.pieces : t.type === "repeat" ? t.script[0].text : "";
+  }
+  const alone = scoreTest(state, {});
+  const read = scoreTest(state, { writing2: { level: "B2" }, writing3: { level: "B2" }, speaking2: { level: "C2" } });
+  assert.ok(alone.score <= read.score, `${alone.score} > ${read.score}`);
+  assert.ok(alone.sections.writing.score <= 4.5 && alone.sections.speaking.score <= 4.5);
+});
+
+test("build a sentence: every natural order of the pieces is accepted", () => {
+  const ok = (q, order) => {
+    const t = [...tasks].find((s) => s.q === q);
+    return marks([t.id], { [t.id]: order.split("|") })[0].ok;
+  };
+  assert.equal(ok("Are you coming to the party?", "I'll|come|early|if|I|finish|work"), 1);
+  assert.equal(ok("Are you coming to the party?", "if|I|finish|work|I'll|come|early"), 1);
+  assert.equal(ok("What is the rule about visitors?", "they|should|be|left|alone|Under|no|circumstances"), 1);
+  assert.equal(ok("How did the garden party go?", "Had|it|stayed|dry,|it|would|have|been|perfect"), 1);
+});

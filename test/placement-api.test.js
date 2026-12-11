@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { openDb } from "../server/db.js";
 import { createApp } from "../server/app.js";
 import { dumpDb, restoreDb } from "../server/backup.js";
+import { diagnostic } from "../content/index.js";
 import { taskById } from "../content/placement/engine.js";
 
 const LONG = "I think this is a good idea because people would walk more and the air would be cleaner, although some shops could lose customers who come by car every day.";
@@ -135,5 +136,31 @@ test("level test: a second test brings other questions, old results stay, and ba
   assert.deepEqual(JSON.parse(JSON.stringify(dumpDb(copy))), dump);
   delete dump.placement_tests;
   restoreDb(openDb(":memory:"), dump);
+  close();
+});
+
+test("level test: an almost empty test does not lower a level or give XP, and XP comes once a day", async () => {
+  const { call, close } = await boot();
+  await take(call);
+  const before = (await call("/me")).data;
+  const { data } = await take(call, { fill: () => null });
+  assert.equal(data.result.cefr, "A1");
+  assert.equal(data.result.counted, false);
+  await take(call);
+  const after = (await call("/me")).data;
+  assert.deepEqual([after.user.level, after.todayXp], [before.user.level, before.todayXp]);
+  // The quick check gives a provisional level, so it does not replace the one of the full test either.
+  await call("/diagnostic", { results: diagnostic.slice(0, 10).map(({ id }) => ({ id, ok: false })) });
+  assert.equal((await call("/me")).data.user.level, before.user.level);
+  close();
+});
+
+test("level test: a reply without a level is a failure, not a result, and odd values do not break an answer", async () => {
+  const coach = { available: () => true, review: async () => ({}), reviewWriting: async () => ({}) };
+  const { call, close } = await boot(coach);
+  const { data } = await take(call, { fill: (t) => (t.type === "interview" ? { text: LONG, seconds: { toString: 1, valueOf: 1 } } : key(t)) });
+  const { result } = (await call(`/placement/${data.id}/review`, {})).data;
+  assert.equal(result.waiting, true);
+  assert.deepEqual(result.sections.writing.missing, ["writing2", "writing3"]);
   close();
 });

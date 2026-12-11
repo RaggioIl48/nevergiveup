@@ -385,7 +385,7 @@ export function mountCourse(app, { db, requireUser, addXp, tzOf, localDay, coach
       byCategory[item.category][1] += 1;
     }
     const correct = marked.filter((m) => m.ok).length;
-    const gained = Math.min(40, correct * 2) + (game.mode === "daily" ? DAILY_BONUS : 0);
+    const gained = Math.min(40, correct * 2) + (game.mode === "daily" && correct ? DAILY_BONUS : 0);
     const offset = tzOf(req);
     const before = digital ? levelProgress(historyOf(req.user.id), levelIndex(req.user) + 1).level : 0;
     const words = inOneGo(() => {

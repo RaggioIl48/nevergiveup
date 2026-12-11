@@ -1,11 +1,12 @@
 // Level test routes. The server draws the tasks, keeps the answers and works out the score: the browser never sees a key.
 // One part is sent at a time, so a learner can stop between parts and go on later, on another device too.
 import { randomUUID } from "node:crypto";
-import { MODULES, moduleById, taskById, publicTask, drawModule, cleanAnswer, scoreTest } from "../content/placement/engine.js";
+import { MODULES, moduleById, taskById, publicTask, drawModule, cleanAnswer, scoreTest, answeredShare } from "../content/placement/engine.js";
 
 const KEEP_OPEN = 7 * 86400000;
 const KEEP_RESULTS = 6;
 const REVIEWS_PER_DAY = 12;
+const ENOUGH = 0.5; // less than this part answered says nothing about the learner
 const CAN_SKIP = ["listening", "speaking"];
 const wordsIn = (text) => (text.match(/[A-Za-z'’]+/g) || []).length;
 
@@ -52,20 +53,23 @@ export function mountPlacement(app, { db, requireUser, addXp, tzOf, coach }) {
       else if (wordsIn(t.text) < 15) test.state.reviews[id] = { level: "A1", note: "The text was empty or very short." };
     }
   };
-  const score = (test) => { test.result = scoreTest(test.state, test.state.reviews); };
-  const place = (test) => db.prepare("UPDATE users SET level = ?, level_score = ? WHERE id = ?").run(test.result.cefr, test.result.score, test.user_id);
+  // counted: whether this test sets the level. An almost empty one never replaces a level that the learner already has.
+  const score = (test, counted) => { test.result = { ...scoreTest(test.state, test.state.reviews), counted }; };
+  const place = (test) => { if (test.result.counted) db.prepare("UPDATE users SET level = ?, level_score = ? WHERE id = ?").run(test.result.cefr, test.result.score, test.user_id); };
 
   const finish = (test, user, offset) => {
     test.finished_at = Date.now();
     test.state.at = null;
     settle(test);
-    score(test);
-    const first = !finished(user.id).length;
+    const enough = answeredShare(test.state) >= ENOUGH;
+    score(test, enough || !user.level);
+    const [last] = finished(user.id);
+    const xp = !enough || (last && last.finished_at > Date.now() - 86400000) ? 0 : last ? 20 : 60;
     db.exec("BEGIN");
     try {
       save(test);
       place(test);
-      addXp(user.id, first ? 60 : 20, offset);
+      addXp(user.id, xp, offset);
       db.prepare("DELETE FROM placement_tests WHERE user_id = ? AND finished_at IS NOT NULL AND id NOT IN (SELECT id FROM placement_tests WHERE user_id = ? AND finished_at IS NOT NULL ORDER BY finished_at DESC, rowid DESC LIMIT ?)").run(user.id, user.id, KEEP_RESULTS);
       db.exec("COMMIT");
     } catch (e) { db.exec("ROLLBACK"); throw e; }
@@ -132,16 +136,19 @@ export function mountPlacement(app, { db, requireUser, addXp, tzOf, coach }) {
         try {
           const f = id === "speaking2" ? await coach.review({ prompt: t.prompt, transcript: t.text, seconds: Math.max(1, t.seconds) })
             : await coach.reviewWriting({ prompt: t.prompt, text: t.text, words: wordsIn(t.text), min: t.min });
+          if (typeof f?.level !== "string") throw new Error("no level in the reply");
           const measured = /^[ABC]/.test(f.level);
           test.state.reviews[id] = measured ? { level: f.level } : { level: null, note: f.level_reason || "The answer was not enough to estimate a level." };
           test.state.feedback[id] = { level: measured ? f.level : null, strengths: (f.strengths || []).slice(0, 2), fixes: (f.fixes || f.grammatical_errors || []).slice(0, 3).map(({ said, better, why }) => ({ said, better, why })) };
         } catch (e) { console.error(`level test review failed (${id}):`, e.message); }
       }));
-      score(test);
+      score(test, test.result.counted);
       save(test);
       // Only the newest result sets the level: an old test reviewed late must not move it back.
-      if (finished(req.user.id)[0]?.id === test.id) place(test);
+      if (finished(req.user.id).find((t) => t.result.counted)?.id === test.id) place(test);
       res.json(view(test));
     } finally { busy.delete(test.id); }
   });
+
+  return { hasResult: (userId) => finished(userId).some((t) => t.result.counted) };
 }

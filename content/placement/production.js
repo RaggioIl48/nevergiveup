@@ -18,7 +18,7 @@ export const sentences = [
     ["Do you know this area well?", "I've|lived|here|since|I|was|a child"],
     ["What happened to the window?", "It|was|broken|by|the boys|next door"],
     ["Which book did you choose?", "The one|that|you|told|me|about"],
-    ["Are you coming to the party?", "I'll|come|if|I|finish|work|early", ["if I finish work early I'll come"]],
+    ["Are you coming to the party?", "I'll|come|if|I|finish|work|early", ["if I finish work early I'll come", "I'll come early if I finish work", "if I finish work I'll come early"]],
   ]),
   ...build("B2", [
     ["Did Ana say anything about the trip?", "She|asked|me|whether|I|had|booked|the hotel"],
@@ -28,8 +28,8 @@ export const sentences = [
   ]),
   ...build("C1", [
     ["Was the strike expected?", "Not|until|Friday|did|anyone|mention|it"],
-    ["How did the garden party go?", "Had|it|not|rained,|it|would|have|been|perfect", ["it would have been perfect had it not rained"]],
-    ["What is the rule about visitors?", "Under|no|circumstances|should|they|be|left|alone", ["they should under no circumstances be left alone"]],
+    ["How did the garden party go?", "Had|it|stayed|dry,|it|would|have|been|perfect", ["it would have been perfect had it stayed dry"]],
+    ["What is the rule about visitors?", "Under|no|circumstances|should|they|be|left|alone", ["they should under no circumstances be left alone", "they should be left alone under no circumstances"]],
     ["What did the report recommend?", "It|recommended|that|the law|be|changed"],
   ]),
 ];

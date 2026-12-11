@@ -102,7 +102,7 @@ export function cleanAnswer(task, value) {
   if (task.questions) return task.questions.map((_, i) => (Number.isInteger(value?.[i]) ? value[i] : null));
   if (task.type === "words") return task.missing.map((_, i) => text(value?.[i], 12));
   if (task.type === "build") return Array.isArray(value) ? value.slice(0, 12).map((v) => text(v, 20)) : [];
-  if (task.type === "interview") return { text: text(value?.text, 2000), seconds: Math.max(0, Math.min(120, Math.round(Number(value?.seconds) || 0))) };
+  if (task.type === "interview") return { text: text(value?.text, 2000), seconds: Math.max(0, Math.min(120, Math.round(Number.isFinite(value?.seconds) ? value.seconds : 0))) };
   return text(value, task.type === "repeat" ? 300 : 5000);
 }
 
@@ -153,6 +153,15 @@ export function abilityOf(list) {
 
 // Levels the coach gives to a text or an answer, on the same scale.
 const COACH = { A1: 1.25, A2: 2.25, B1: 3.25, "B1+": 3.6, B2: 4.25, "B2+": 4.75, C1: 5.25, C2: 6 };
+const UNREAD_MAX = 4.5;
+// How much of the test has an answer, right or wrong.
+export function answeredShare(state) {
+  const filled = Object.values(state.modules).flat().flatMap((id) => {
+    const a = state.answers[id];
+    return Array.isArray(a) && taskById.get(id).type !== "build" ? a.map((x) => x !== null && x !== "") : [Array.isArray(a) ? a.length > 0 : a !== null && a !== undefined && a !== "" && a.text !== ""];
+  });
+  return filled.filter(Boolean).length / Math.max(1, filled.length);
+}
 const sectionScore = (score, sd) => ({ score: toHalf(score), cefr: cefrOf(toHalf(score)), low: toHalf(score - sd), high: toHalf(score + sd) });
 
 // reviews: { writing2, writing3, speaking2 } with { level } from the coach. A part without its review is listed in `missing`
@@ -178,6 +187,8 @@ export function scoreTest(state, reviews = {}) {
       weight = own + given.reduce((n, [, w]) => n + w, 0);
       score = (base.mean * own + given.reduce((n, [id, w]) => n + COACH[reviews[id].level] * w, 0)) / weight;
     }
+    // Building or repeating sentences alone does not show more than B2: that needs the texts or the interview.
+    else score = Math.min(score, UNREAD_MAX);
     sections[name] = { ...sectionScore(score, given.length ? 0.5 : Math.max(0.5, base.sd)), right: list.filter((m) => m.ok === 1).length, total: list.length, ...(missing.length ? { missing } : {}) };
   }
   const done = Object.values(sections).filter(Boolean);

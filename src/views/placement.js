@@ -290,6 +290,7 @@ export function resultView(root, ctx, r) {
     h("div", { class: "lt-score" }, h("div", { class: "level-badge" }, h("small", {}, "Level"), h("b", {}, r.cefr)), h("div", {}, h("h1", {}, `${r.score.toFixed(1)} out of 6`), h("p", { class: "muted" }, `About ${low} to ${high} on the older 0–120 TOEFL scale`))),
     h("p", {}, CAN_DO[r.cefr]),
     r.provisional ? h("p", { class: "storage-warn", role: "status" }, "This result is provisional: some of your skills were not fully measured. See the notes below.") : null,
+    r.counted === false ? h("p", { class: "storage-warn", role: "status" }, "You left most of the test empty, so your level did not change.") : null,
     h("section", { class: "block" }, h("h2", {}, "Your four skills"), h("ul", { class: "lt-skills" }, Object.entries(SECTIONS).map(([id, { name, icon: pic }]) => {
       const s = r.sections[id];
       if (!s) return h("li", {}, icon(pic, 22), h("b", {}, name), h("span", { class: "muted" }, "Not measured"));
@@ -304,6 +305,6 @@ export function resultView(root, ctx, r) {
     Object.entries(r.feedback || {}).filter(([, f]) => f.fixes.length || f.strengths.length).map(([id, f]) => h("section", { class: "block" }, h("h2", {}, `${FEEDBACK[id]}${f.level ? `: ${f.level}` : ""}`),
       f.strengths.map((s) => h("p", {}, s)), h("ul", { class: "missed" }, f.fixes.map((x) => h("li", {}, h("p", {}, `“${x.said}”`), h("b", {}, x.better), h("small", {}, x.why)))))),
     h("div", { class: "stack" }, h("a", { class: "key key-primary wide", href: "#/path" }, "View my path"), h("a", { class: "key key-quiet wide", href: "#/home" }, "Back to Home")),
-    h("p", { class: "lt-note" }, "An estimate for practice, not an official score. The scale and its CEFR levels are the ones that ETS publishes; the questions and their difficulty are ours and have not been calibrated with real TOEFL candidates.")));
+    h("p", { class: "lt-note" }, "An estimate for practice, not an official score. The scale and its CEFR levels are the ones that ETS publishes; the questions and their difficulty are ours and have not been calibrated with real TOEFL candidates. The coach gives texts B2 at most, so Writing stops at about 4.5 here.")));
   window.scrollTo(0, 0);
 }
