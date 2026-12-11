@@ -5,47 +5,42 @@ import { h, mount, toast } from "../dom.js";
 import { icon } from "../icons.js";
 import { speak } from "../audio.js";
 import { correctText } from "../exercises.js";
-import { CATEGORIES, categoryById } from "../../content/digital/categories.js";
+import { CATEGORIES, GROUPS, groupOf, categoryById } from "../../content/digital/categories.js";
+import { medalOf, medalName, nextMedal } from "../game/medals.js";
 
 export { categoryById, pointsFor } from "../../content/digital/categories.js";
 const TYPE = { pv: "phrasal verb", collocation: "collocation", expression: "expression" };
-const calm = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const meter = (percent, label) => h("div", { class: "progress-track", role: "progressbar", "aria-valuenow": String(percent), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": label }, h("div", { class: "progress-fill", style: `width:${percent}%` }));
 
-// Category tiles with a spin: the wheel of a quiz show, without hiding the choice from whoever wants to make it.
+// Category tiles, in the two worlds, each with its medal. The wheel (src/game/wheel.js) is another way to choose; this grid always works.
 export function categoryGrid(stats, chosen, onPick) {
   const status = h("p", { class: "sr", "aria-live": "polite" });
   const tiles = new Map();
-  const press = (id) => tiles.forEach((el, key) => el.setAttribute("aria-pressed", String(key === id)));
-  const pick = (id) => { press(id); onPick(id); };
-  const tile = (id, name, pic, small, percent) => {
+  const pick = (id) => { tiles.forEach((el, key) => el.setAttribute("aria-pressed", String(key === id))); onPick(id); };
+  const medalFor = (right) => {
+    const level = medalOf(right);
+    const next = nextMedal(right);
+    return h("span", { class: `medal medal-${level}`, role: "img", "aria-label": `${medalName(level)}${next ? `. ${next.need - right} more right answers for ${next.name}` : ""}` },
+      [0, 1, 2].map((i) => { const star = icon("Star", 14); if (i < level) star.classList.add("on"); return star; }));
+  };
+  const tile = (id, name, pic, small, percent, right) => {
     const el = h("button", { class: `cat cat-${id}`, type: "button", "aria-pressed": String(id === chosen), onClick: () => pick(id) },
-      h("span", { class: "cat-icon" }, icon(pic, 26)), h("b", {}, name), h("small", {}, small), percent == null ? null : h("i", { class: "cat-bar", "aria-hidden": "true" }, h("i", { style: `width:${percent}%` })));
+      h("span", { class: "cat-icon" }, icon(pic, 26)), h("b", {}, name), h("small", {}, small), right == null ? null : medalFor(right),
+      percent == null ? null : h("i", { class: "cat-bar", "aria-hidden": "true" }, h("i", { style: `width:${percent}%` })));
     tiles.set(id, el);
     return el;
   };
-  const grid = h("div", { class: "cats", role: "group", "aria-label": "Category" },
-    CATEGORIES.map((c) => {
+  const group = ([id, title]) => [
+    h("h3", { class: "cat-group" }, title),
+    h("div", { class: "cats", role: "group", "aria-label": title }, CATEGORIES.filter((c) => groupOf(c) === id).map((c) => {
       const s = stats.categories.find((x) => x.id === c.id);
-      return tile(c.id, c.name, c.icon, s.answered ? `${s.right} of ${s.total} known` : `${s.total} questions`, Math.round((s.right / s.total) * 100));
-    }),
-    tile("digital", "All categories", "Layers", "A bit of everything"));
-  const spin = h("button", { class: "key key-info wide", type: "button", onClick: () => {
-    const ids = CATEGORIES.map((c) => c.id);
-    const end = Math.floor(Math.random() * ids.length);
-    const done = () => { spin.disabled = false; pick(ids[end]); status.textContent = `${categoryById.get(ids[end]).name} it is`; tiles.get(ids[end]).focus?.(); };
-    if (calm()) return done();
-    spin.disabled = true;
-    const steps = ids.length * 2 + end;
-    const turn = (n) => {
-      if (!grid.isConnected) return;
-      press(ids[n % ids.length]);
-      if (n === steps) return done();
-      setTimeout(() => turn(n + 1), 50 + (n / steps) ** 3 * 220);
-    };
-    turn(0);
-  } }, icon("Shuffle", 20), "Spin for a category");
-  return [grid, spin, status];
+      return tile(c.id, c.name, c.icon, s.answered ? `${s.right} of ${s.total} known` : `${s.total} questions`, Math.round((s.right / s.total) * 100), s.right);
+    })),
+  ];
+  const all = h("div", { class: "cats", role: "group", "aria-label": "Everything" }, tile("digital", "All categories", "Layers", "A bit of everything"));
+  const parts = [GROUPS.map(group), all, status];
+  parts.mark = (id) => tiles.forEach((el, key) => el.setAttribute("aria-pressed", String(key === id))); // for whoever else picks, like the wheel
+  return parts;
 }
 
 export function levelCard({ level, points, bestStreak, rounds, questions }) {
@@ -63,7 +58,7 @@ export function dailyCard(daily, onPlay) {
   const streak = daily.streak ? `${daily.streak} ${daily.streak === 1 ? "day" : "days"} in a row` : "";
   return h("section", { class: "daily-card" },
     h("span", { class: "row-icon" }, icon("CalendarDays", 28)),
-    h("div", { class: "row-text" }, h("b", {}, "Daily challenge"), h("small", {}, daily.done ? `Done: ${daily.correct} of ${daily.total}. A new one opens tomorrow.` : `${daily.total} questions, one from each category.`), streak ? h("small", { class: "fire-text" }, streak) : null),
+    h("div", { class: "row-text" }, h("b", {}, "Daily challenge"), h("small", {}, daily.done ? `Done: ${daily.correct} of ${daily.total}. A new one opens tomorrow.` : `${daily.total} questions, each from a different category.`), streak ? h("small", { class: "fire-text" }, streak) : null),
     daily.done ? icon("Check", 28) : h("button", { class: "key key-primary", type: "button", onClick: onPlay }, "Play"));
 }
 
