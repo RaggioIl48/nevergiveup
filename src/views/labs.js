@@ -2,6 +2,7 @@ import { api } from "../api.js";
 import { h, mount, toast } from "../dom.js";
 import { icon } from "../icons.js";
 import { speak, stopSpeaking, listen, canListen } from "../audio.js";
+import { createDictation } from "../dictation.js";
 import { speakingPrompts, writingPrompts } from "../../content/labs.js";
 import { evaluateSpeaking } from "../../content/speaking-eval.js";
 import { evaluateWriting } from "../writing-eval.js";
@@ -29,9 +30,9 @@ export function labFrame(root, ctx, title, ...children) {
 }
 
 // Result line for the phrasal verb of the day inside the speaking feedback.
-function phrasalResult(p) {
+function phrasalResult(p, kind = "Bonus") {
   const state = !p.used ? "missing" : p.correct ? "ok" : "bad";
-  const title = { ok: `You used “${p.pv}” correctly`, bad: `You used “${p.pv}”, but not quite right`, missing: `Bonus: try “${p.pv}” next time (it does not affect your score)` }[state];
+  const title = { ok: `You used “${p.pv}” correctly`, bad: `You used “${p.pv}”, but not quite right`, missing: kind === "Bonus" ? `Bonus: try “${p.pv}” next time (it does not affect your score)` : `“${p.pv}” was the target, but it is not in your answer` }[state];
   return h("div", { class: `phrasal-result ${state}` }, icon(state === "ok" ? "Check" : state === "bad" ? "AlertCircle" : "Info", 20), h("div", {}, h("b", {}, title), p.comment ? h("small", {}, p.comment) : ""));
 }
 
@@ -41,7 +42,14 @@ const DIMENSION = { grammaticalAccuracy: "Grammatical accuracy", grammaticalRang
 const ERROR_TYPE = { grammar: "Grammar", word_choice: "Word choice", collocation: "Collocation", dependent_preposition: "Dependent preposition" };
 const levelText = (l) => (!l || l === INSUFFICIENT ? "Not enough evidence" : l);
 
-export async function speakingView(root, ctx) {
+// A concept from the course can be the target of a Speaking or Writing task.
+const loadTask = async (concept) => (concept ? api(`/course/task/${encodeURIComponent(concept)}`).catch((e) => { toast(e.message); return null; }) : null);
+const targetResult = (t) => (t.used && !t.checked
+  ? h("div", { class: "phrasal-result missing" }, icon("Info", 20), h("div", {}, h("b", {}, `You used “${t.term}”`), h("small", {}, "It could not be checked right now, so it does not count yet.")))
+  : phrasalResult({ pv: t.term, used: t.used, correct: t.correct, comment: t.correct === false ? `“${t.said}” → “${t.better}”. ${t.why || ""}` : t.why }, "Target"));
+
+export async function speakingView(root, ctx, concept) {
+  let task = await loadTask(concept);
   const today = phrasalOfDay();
   // From B1 the default is exam-format practice (IELTS and TOEFL); A2 learners start with everything.
   const MODES = { exam: "Exam style", IELTS: "IELTS", TOEFL: "TOEFL", all: "All" };
@@ -49,10 +57,12 @@ export async function speakingView(root, ctx) {
   let mode = "all";
   try { mode = localStorage.getItem("speaking-mode") || (examLevel ? "exam" : "all"); } catch { mode = examLevel ? "exam" : "all"; }
   const poolFor = (m) => (m === "all" ? speakingPrompts : speakingPrompts.filter((p) => (m === "exam" ? p.exam : p.exam === m)));
-  let prompt = pick(poolFor(mode));
+  const taskPrompt = (t) => ({ id: `concept-${t.concept}`, q: t.q, type: `Use “${t.term}”`, tip: `It means: ${t.def}. In Spanish: ${t.es}.`, prep: 20, time: 60 });
+  let prompt = task ? taskPrompt(task) : pick(poolFor(mode));
   let timer = null;
-  let rec = null;
-  const cleanup = () => { clearInterval(timer); rec?.stop(); rec = null; };
+  let dictation = null;
+  let visit = 0; // bumps when the prompt changes or the page is left, so a transcript still settling is dropped
+  const cleanup = () => { visit += 1; clearInterval(timer); dictation?.cancel(); dictation = null; };
   window.addEventListener("hashchange", cleanup, { once: true });
 
   const render = () => {
@@ -77,22 +87,28 @@ export async function speakingView(root, ctx) {
         rubricBox.hidden = false;
         return;
       }
-      const fixList = (items, tagged) => h("ul", { class: "fixes" }, items.map((f) => h("li", {},
-        tagged ? h("span", { class: "fix-type" }, ERROR_TYPE[f.type] || "Grammar") : "",
+      const errors = r.grammatical_errors || [];
+      const ideas = r.optional_level_up || [];
+      const fixList = (items) => h("ul", { class: "fixes" }, items.map((f) => h("li", {},
+        h("span", { class: "fix-type" }, ERROR_TYPE[f.type] || "Grammar"),
         h("span", { class: "fix-said" }, `“${f.said}”`), h("span", { class: "fix-better" }, f.better), h("small", {}, f.why))));
       const follow = r.followUp?.activity ? h("p", { class: "tip-box" }, h("b", {}, r.followUp.kind === "weakness" ? "Practise next" : "Extension challenge"),
         r.followUp.focus ? ` (${r.followUp.focus})` : "", `: ${r.followUp.activity}`) : "";
       rubricBox.replaceChildren(
         h("h2", {}, r.level === INSUFFICIENT ? "Not enough evidence to estimate a level" : `Level shown in this answer: ${r.level}`),
+        r.evidence === "limited" && r.level !== INSUFFICIENT ? h("p", { class: "muted evidence-note" }, "This is the highest level your words clearly show here. A fuller answer could show more.") : "",
         r.summary ? h("p", {}, r.summary) : "",
+        errors.length ? "" : h("p", { class: "feedback-ok" }, icon("Check", 20), h("b", {}, r.uncertain?.length ? "No clear errors found. Some words may have been misheard" : "No errors found in this answer")),
+        errors.length ? h("div", {}, h("h3", {}, "Priority corrections"), fixList(errors)) : "",
         r.phrasal ? phrasalResult(r.phrasal) : "",
+        r.target ? targetResult(r.target) : "",
         h("dl", { class: "dimensions" }, Object.entries(DIMENSION).flatMap(([k, label]) => [
           h("dt", {}, label, h("b", {}, levelText(r.dimensions?.[k]?.level))),
           h("dd", {}, r.dimensions?.[k]?.evidence || ""),
         ])),
         r.strengths?.length ? h("div", {}, h("h3", {}, "What worked"), h("ul", { class: "notes" }, r.strengths.map((s) => h("li", {}, s)))) : "",
-        h("div", {}, h("h3", {}, "Priority corrections"), r.errors?.length ? fixList(r.errors, true) : h("p", { class: "muted" }, "No genuine errors found in this answer.")),
-        r.suggestions?.length ? h("div", {}, h("h3", {}, "Optional style ideas"), fixList(r.suggestions, false)) : "",
+        ideas.length ? h("details", { class: "level-up" }, h("summary", {}, `Already correct: other ways to say it (${ideas.length})`, icon("ChevronRight", 18)),
+          h("ul", { class: "ideas" }, ideas.map((s) => h("li", {}, h("span", {}, `“${s.said}”`), h("b", {}, `You could also say: “${s.also}”`), h("small", {}, s.why))))) : "",
         r.uncertain?.length ? h("div", { class: "level-why" }, h("h3", {}, "Possibly misheard by the recognizer"), h("ul", { class: "notes" },
           r.uncertain.map((u) => h("li", {}, `“${u.segment}”${u.note ? ` — ${u.note}` : ""}`))), h("small", {}, "These parts were not counted against you. Edit the transcript and press Review again if they are wrong.")) : "",
         follow,
@@ -101,20 +117,35 @@ export async function speakingView(root, ctx) {
     };
 
     const finish = async () => {
-      cleanup();
+      clearInterval(timer);
       phase = "analysing";
       clockEl.textContent = "Done";
       main.disabled = true;
       const spoken = Math.max(1, prompt.time - Math.max(0, seconds));
+      // The recognizer corrects its last words after it stops. Only that final text is sent on its own.
+      let confirmed = true;
+      if (dictation) {
+        const mine = visit;
+        info.textContent = "Finishing your transcript…";
+        ({ final: confirmed } = await dictation.stop());
+        if (mine !== visit) return;
+        dictation = null;
+      }
       const text = transcript.value.trim();
-      if (text.split(/\s+/).filter(Boolean).length < 8) {
+      const enough = text.split(/\s+/).filter(Boolean).length >= 8;
+      if (enough && !confirmed) {
+        info.textContent = "Your browser did not confirm the whole transcript. Check it, fix anything missing, then press Review.";
+        main.disabled = false; main.textContent = "Review"; phase = "review";
+        return;
+      }
+      if (!enough) {
         info.textContent = canListen ? "Not enough speech was captured. Check the microphone, or type what you said in the box and press Review." : "Type what you said in the box, then press Review.";
         main.disabled = false; main.textContent = "Review"; phase = "review";
         return;
       }
       info.textContent = "Reviewing your answer…";
       try {
-        const res = await api("/speaking/feedback", { prompt: prompt.q, transcript: text, seconds: spoken, phrasal: today.pv });
+        const res = await api("/speaking/feedback", { prompt: prompt.q, transcript: text, seconds: spoken, ...(task ? { concept: task.concept } : { phrasal: today.pv }) });
         if (res.available) showFeedback(res.feedback, "ai");
         else showFeedback(evaluateSpeaking(text, { seconds: spoken, expected: Math.round(prompt.time * 1.8), promptText: prompt.q, confidence: avgConfidence() }), "local", res.reason);
       } catch (e) {
@@ -134,7 +165,15 @@ export async function speakingView(root, ctx) {
       clockEl.textContent = clock(seconds);
       main.textContent = "Finish";
       info.textContent = "Speak now, in English.";
-      if (canListen) rec = listen({ continuous: true, onText: (t) => { transcript.value = t; }, onConfidence: (c) => { confidences = c; }, onError: () => { info.textContent = "Allow microphone access so the platform can score you."; } });
+      if (canListen) {
+        dictation = createDictation({
+          listen,
+          onText: (t) => { transcript.value = t; },
+          onConfidence: (c) => { confidences = c; },
+          onError: (reason) => { info.textContent = ["not-allowed", "service-not-allowed", "audio-capture"].includes(reason) ? "Allow microphone access so the platform can score you." : "Speech recognition stopped. Keep speaking, then add the missing words in the box."; },
+        });
+        dictation.start();
+      }
       timer = setInterval(() => { seconds -= 1; clockEl.textContent = clock(Math.max(0, seconds)); if (seconds <= 0) finish(); }, 1000);
     };
 
@@ -151,22 +190,23 @@ export async function speakingView(root, ctx) {
       else if (phase === "done") {
         main.disabled = true;
         try { const res = await api("/lab", { kind: "speaking", ref: prompt.id }); toast(`+${res.xp} XP`); } catch (e) { toast(e.message); }
+        task = null;
         prompt = pick(poolFor(mode), prompt.id);
         render();
       }
     });
 
     labFrame(root, ctx, "Speaking",
-      h("a", { class: "pv-tile pv-inline", href: "#/phrasal", title: `Optional bonus: try to use “${today.pv}” (${today.meaning})` }, icon("BookOpen", 16), h("small", {}, "Bonus"), h("b", {}, today.pv), icon("ChevronRight", 16)),
+      task ? null : h("a", { class: "pv-tile pv-inline", href: "#/phrasal", title: `Optional bonus: try to use “${today.pv}” (${today.meaning})` }, icon("BookOpen", 16), h("small", {}, "Bonus"), h("b", {}, today.pv), icon("ChevronRight", 16)),
       h("div", { class: "tags mode-tags", role: "group", "aria-label": "Prompt type" }, Object.entries(MODES).map(([key, label]) => h("button", {
         class: "tag chip-btn", type: "button", "aria-pressed": String(key === mode),
-        onClick: () => { mode = key; try { localStorage.setItem("speaking-mode", key); } catch {} prompt = pick(poolFor(mode)); render(); },
+        onClick: () => { task = null; mode = key; try { localStorage.setItem("speaking-mode", key); } catch {} prompt = pick(poolFor(mode)); render(); },
       }, label))),
       h("span", { class: "tag" }, prompt.type),
       h("p", { class: "prompt" }, prompt.q),
       h("p", { class: "tip" }, prompt.tip),
       clockEl, main, info, transcript, again, rubricBox,
-      h("button", { class: "link", type: "button", onClick: () => { prompt = pick(poolFor(mode), prompt.id); render(); } }, "Another prompt"));
+      h("button", { class: "link", type: "button", onClick: () => { task = null; prompt = pick(poolFor(mode), prompt.id); render(); } }, "Another prompt"));
   };
   render();
 }
@@ -426,8 +466,9 @@ export async function songView(root, ctx, id) {
   }
 }
 
-export async function writingView(root, ctx) {
-  let prompt = pick(writingPrompts);
+export async function writingView(root, ctx, concept) {
+  let task = await loadTask(concept);
+  let prompt = task ? { id: "concept", type: `Use “${task.term}”`, q: task.q, min: 30 } : pick(writingPrompts);
   const render = () => {
     let ink = "#1B2340";
     let drawing = false;
@@ -454,7 +495,7 @@ export async function writingView(root, ctx) {
       let ai = null;
       let reason = "";
       try {
-        const r = await api("/writing/feedback", { prompt: prompt.q, text: value, min: prompt.min });
+        const r = await api("/writing/feedback", { prompt: prompt.q, text: value, min: prompt.min, ...(task ? { concept: task.concept } : {}) });
         if (r.available) ai = r.feedback; else reason = r.reason || "";
       } catch (e) { reason = e.message; toast(e.message); }
       if (ai) {
@@ -463,6 +504,7 @@ export async function writingView(root, ctx) {
         feedback.replaceChildren(
           h("h2", {}, `Estimated level: ${ai.level}`),
           h("p", { class: "score-big" }, `${ai.overall} / 4`),
+          ai.target ? targetResult(ai.target) : "",
           ai.why?.length ? h("div", { class: "level-why" }, h("h3", {}, "To reach the next level"), h("ul", { class: "notes" }, ai.why.map((x) => h("li", {}, x)))) : "",
           ...Object.entries(ai.scores).map(([k, v]) => h("div", { class: "meter" }, h("span", {}, `${label[k]}: ${v}/4`), h("progress", { max: "4", value: String(v) }))),
           ai.strengths.length ? h("div", {}, h("h3", {}, "What worked"), h("ul", { class: "notes" }, ai.strengths.map((s) => h("li", {}, s)))) : "",
@@ -480,13 +522,13 @@ export async function writingView(root, ctx) {
     } }, "Review and save");
     const inks = [["#1B2340", "Ink"], ["#2D6CC4", "Blue"], ["#C23B3B", "Red"]].map(([c, label]) =>
       h("button", { class: "swatch", type: "button", style: `--ink:${c}`, "aria-label": label, "aria-pressed": String(c === ink), onClick: (e) => { ink = c; inks.forEach((b) => b.setAttribute("aria-pressed", "false")); e.currentTarget.setAttribute("aria-pressed", "true"); } }));
-    labFrame(root, ctx, "Handwriting",
+    labFrame(root, ctx, "Writing",
       h("span", { class: "tag" }, prompt.type), h("p", { class: "prompt" }, prompt.q),
       h("p", { class: "tip" }, "Write on paper (or here with your finger), then transcribe it for feedback."),
       h("div", { class: "pad-tools" }, inks, h("button", { class: "key key-quiet", type: "button", onClick: () => g.clearRect(0, 0, canvas.width, canvas.height) }, icon("Eraser", 20), "Clear"),
         h("label", { class: "key key-quiet", for: "photo" }, icon("Camera", 20), "Photo")), file, canvas, photo,
       text, count, check, feedback,
-      h("button", { class: "link", type: "button", onClick: () => { prompt = pick(writingPrompts, prompt.id); render(); } }, "Another topic"));
+      h("button", { class: "link", type: "button", onClick: () => { task = null; prompt = pick(writingPrompts, prompt.id); render(); } }, "Another topic"));
   };
   render();
 }

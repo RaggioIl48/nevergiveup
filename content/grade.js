@@ -21,6 +21,24 @@ export function normalize(text) {
     .trim();
 }
 
+// Differences that are not mistakes: British or American spelling, "2" or "two", and a hyphen or a space.
+const SPELLING = [
+  [/\b(fav|neighb|col|behavi|hum|hon|lab|flav)our/g, "$1or"],
+  [/\bpractis/g, "practic"],
+  [/\b(\w{3,})is(e|es|ed|ing|ation)\b/g, "$1iz$2"],
+  [/\b(travel|cancel)l(ing|ed|er)/g, "$1$2"],
+  [/\b(cent|theat)re\b/g, "$1er"],
+  [/\bgrey\b/g, "gray"],
+  [/-/g, " "],
+];
+const NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+
+export function loose(text) {
+  let value = normalize(text);
+  for (const [pattern, replacement] of SPELLING) value = value.replace(pattern, replacement);
+  return value.split(" ").map((w) => (NUMBERS.includes(w) ? String(NUMBERS.indexOf(w)) : w)).join(" ").trim();
+}
+
 export function similarity(expected, spoken) {
   const target = normalize(expected).split(" ").filter(Boolean);
   const heard = normalize(spoken).split(" ").filter(Boolean);
@@ -48,6 +66,7 @@ export function grade(item, response) {
   switch (item.kind) {
     case "choice":
     case "listen":
+    case "dialogue":
     case "read":
     case "fix":
       return Number.isInteger(response) && response === item.a;
@@ -55,9 +74,9 @@ export function grade(item, response) {
     case "transform":
     case "dictation":
     case "order": {
-      const given = normalize(response);
+      const given = loose(response);
       if (!given) return false;
-      return acceptedAnswers(item).some((answer) => normalize(answer) === given);
+      return acceptedAnswers(item).some((answer) => loose(answer) === given);
     }
     case "match":
       return Number(response) === 0;

@@ -8,6 +8,7 @@ import { lessonIndex, lessonOrder, itemIndex, diagnostic, START_INDEX, LESSON_SI
 import { levelFromDifficulty } from "../content/grade.js";
 import { validateSong, parseVideoId, SONG_GENRES, SONG_LEVELS } from "../content/songs.js";
 import { aiCoach, NO_KEY_REASON } from "./coach.js";
+import { mountCourse } from "./course.js";
 import { phrasalById, usesPhrasal } from "../content/phrasal-verbs.js";
 
 async function youtubeTitle(videoId) {
@@ -155,6 +156,7 @@ export function createApp(db, { inviteCode, adminKey = "", production = false, d
       progress,
       week,
       dueCount: due,
+      course: course.summary(user, offset),
     };
   };
 
@@ -164,6 +166,16 @@ export function createApp(db, { inviteCode, adminKey = "", production = false, d
     const start = user.level ? START_INDEX[user.level] ?? 0 : 0;
     if (index === 0 || index <= start) return true;
     return (progress[lessonOrder[index - 1]] ?? 0) >= MASTERY;
+  };
+
+  const course = mountCourse(app, { db, requireUser, addXp, tzOf, localDay, coach, recordResults, practiceUnlocked: isUnlocked });
+
+  // Speaking and Writing can aim at a concept from the course. Using it correctly there is evidence too.
+  const targetCheck = async (req, text, spoken, task) => {
+    const card = typeof req.body.concept === "string" ? course.conceptCard(req.body.concept) : null;
+    if (!card) return undefined;
+    const used = course.usesTarget(text, card);
+    return { id: card.id, term: card.term, used, ...(used ? await course.checkUse(req.user, tzOf(req), card.id, text, spoken, task) : { checked: false }) };
   };
 
   app.post("/api/register", (req, res) => {
@@ -359,6 +371,8 @@ export function createApp(db, { inviteCode, adminKey = "", production = false, d
         const used = usesPhrasal(text, target);
         feedback.phrasal = { pv: target.pv, used, correct: used && feedback.phrasal?.correct !== false, comment: used ? feedback.phrasal?.comment || "" : "" };
       }
+      const aim = await targetCheck(req, text, true, prompt.slice(0, 600));
+      if (aim) feedback.target = aim;
       res.json({ available: true, feedback });
     } catch (error) {
       coachUse.set(key, used);
@@ -402,6 +416,8 @@ export function createApp(db, { inviteCode, adminKey = "", production = false, d
     coachUse.set(key, used + 1);
     try {
       const feedback = await coach.reviewWriting({ prompt: prompt.slice(0, 600), text: body, words, min: Math.max(0, Math.min(500, Math.round(Number(min) || 0))) });
+      const aim = await targetCheck(req, body, false, prompt.slice(0, 600));
+      if (aim) feedback.target = aim;
       res.json({ available: true, feedback });
     } catch (error) {
       coachUse.set(key, used);

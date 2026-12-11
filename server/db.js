@@ -73,6 +73,40 @@ export function openDb(file = process.env.DB_FILE || "data/upword.db") {
       updated_at INTEGER NOT NULL,
       PRIMARY KEY (user_id, item_id)
     );
+    CREATE TABLE IF NOT EXISTS concepts (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      concept_id TEXT NOT NULL,
+      state TEXT NOT NULL,
+      due_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, concept_id)
+    );
+    CREATE TABLE IF NOT EXISTS skill_days (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      day TEXT NOT NULL,
+      skill TEXT NOT NULL,
+      ok INTEGER NOT NULL DEFAULT 0,
+      total INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, day, skill)
+    );
+    CREATE TABLE IF NOT EXISTS challenge_games (
+      id TEXT PRIMARY KEY,
+      created_by INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      mode TEXT NOT NULL,
+      category TEXT NOT NULL,
+      items TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS challenge_runs (
+      game_id TEXT NOT NULL,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      mode TEXT NOT NULL,
+      correct INTEGER NOT NULL,
+      total INTEGER NOT NULL,
+      best_streak INTEGER NOT NULL,
+      by_category TEXT NOT NULL,
+      finished_at INTEGER NOT NULL,
+      PRIMARY KEY (game_id, user_id)
+    );
   `);
   // Older databases (and restored backups) predate song genres.
   if (!db.prepare("PRAGMA table_info(songs)").all().some((c) => c.name === "genre")) db.exec("ALTER TABLE songs ADD COLUMN genre TEXT NOT NULL DEFAULT 'Other'");
