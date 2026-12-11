@@ -15,10 +15,46 @@
 .medal-3, .medal-up.medal-3 { --medal: #ffc53d; }
 .medal-1 svg.on, .medal-2 svg.on, .medal-3 svg.on { color: var(--medal); }
 
+/* The hub: one clear way to play, the categories as cards, the wheel on the side. */
+.hub { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "play" "cats" "modes" "wheel"; }
+.hub-play { grid-area: play; display: flex; flex-direction: column; gap: 12px; }
+.hub-cats { grid-area: cats; display: flex; flex-direction: column; gap: 10px; }
+.hub-modes { grid-area: modes; }
+.hub-wheel { grid-area: wheel; }
+.hub h2 { margin: 0 0 8px; }
+.hub .cat-group { display: none; }
+.cat-panel { display: flex; flex-direction: column; gap: 12px; }
+.cat-panel > .tabs { order: -2; display: flex; gap: 8px; }
+.cat-panel > .cats:not([data-group]) { order: -1; }
+.cat-panel [hidden] { display: none; }
+.hub .daily-card { padding: 20px; background: linear-gradient(135deg, var(--info-soft), color-mix(in srgb, var(--signal) 18%, var(--surface))); }
+.hub .daily-card .row-text b { font-family: var(--font-display); font-size: 1.35rem; }
+.hub .daily-card .key { min-height: 56px; padding-inline: 28px; font-size: 1.1rem; }
+.hub .level-stats { grid-template-columns: repeat(4, 1fr); }
+.hub .level-card { padding: 14px 16px; }
+.cat-panel .cat-digital { flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px; }
+.cat-panel .cat-digital .cat-icon { margin: 0; width: 40px; height: 40px; }
+.cat-panel .cat-digital small { margin-left: auto; }
+@media (max-width: 599px) {
+  .hub .daily-card { padding: 16px; gap: 12px; }
+  .hub .daily-card .row-icon { display: none; }
+  .hub .daily-card .row-text b { font-size: 1.2rem; }
+  .hub .level-text small { display: none; }
+  .hub .level-card { gap: 10px 14px; }
+}
+@media (min-width: 960px) {
+  .hub { grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.15fr); grid-template-areas: "play cats" "modes cats" "wheel cats"; align-items: start; }
+  .cat-panel .cats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1180px) {
+  .shell:has(.hub) { max-width: 1280px; }
+  .page:has(.hub) { max-width: none; }
+}
+
 /* ---- Wheel ---- */
 .arcade-lobby { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .arcade-lobby h2 { align-self: flex-start; }
-.wheel { width: min(100%, 340px); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.wheel { width: min(100%, 300px); display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .wheel-board { position: relative; width: 100%; aspect-ratio: 1; margin-top: 18px; }
 .wheel-svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 0 rgb(0 0 0 / 0.3)); }
 .wheel-turn { transform-origin: 50% 50%; transform-box: view-box; will-change: transform; }
@@ -68,6 +104,46 @@
 .ring-back { stroke: var(--fill); }
 .ring-arc { stroke: var(--info); stroke-linecap: round; transition: stroke-dashoffset 900ms linear; }
 .game-stat.low .ring-arc { stroke: var(--wrong); }
+
+/* The board: a backdrop in the colour of the category, a big question card, big answers. */
+.player.arcade { background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--cat, var(--info)) 26%, var(--paper)) 0%, var(--paper) 72%); }
+@media (min-width: 720px) { .player.arcade { max-width: 860px; } }
+.arcade .stage { display: flex; flex-direction: column; padding-top: 8px; }
+.arcade .exercise { display: flex; flex-direction: column; gap: 16px; flex: 1 0 auto; }
+.arcade .exercise:is(.kind-choice, .kind-read, .kind-listen, .kind-dialogue) > .choices { margin-top: auto; }
+.arcade .exercise:is(.kind-choice, .kind-read, .kind-listen, .kind-dialogue):not(.custom) > .task { display: none; }
+.arcade .exercise > .task { font-size: 1.05rem; color: var(--muted); text-align: center; }
+.arcade .stage-label { display: flex; justify-content: center; margin: 4px 0 12px; }
+.arcade .stage-label .q-label { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; color: var(--deep); background: var(--cat, var(--info)); font-size: 0.875rem; }
+.arcade .stage-label .q-level { padding: 0 8px; border-radius: 999px; background: rgb(0 0 0 / 0.18); font-size: 0.75rem; }
+.arcade .stem { display: grid; place-items: center; min-height: 120px; max-width: none; padding: 22px 20px; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.25rem, 3.4vw, 1.7rem); line-height: 1.25; border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--cat, var(--info)) 14%, var(--surface)); border: 2px solid color-mix(in srgb, var(--cat, var(--info)) 55%, var(--line)); box-shadow: 0 var(--lip) 0 color-mix(in srgb, var(--cat, var(--info)) 40%, var(--line)); }
+.arcade .stem.muted { min-height: 0; padding: 0; font-size: 1.05rem; font-family: inherit; font-weight: 650; color: var(--muted); background: none; border: 0; box-shadow: none; }
+.arcade .passage { margin: 0; }
+.arcade .exercise:is(.kind-choice, .kind-read, .kind-listen, .kind-dialogue) > .choices { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 520px) { .arcade .exercise:is(.kind-choice, .kind-read, .kind-listen, .kind-dialogue) > .choices { grid-template-columns: 1fr 1fr; } }
+.arcade .exercise > .choices > .choice:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.arcade .exercise:is(.kind-choice, .kind-read, .kind-listen, .kind-dialogue) > .choices > .choice { min-height: 76px; font-size: 1.05rem; font-weight: 700; transition: transform 120ms; }
+.arcade .exercise:is(.kind-choice, .kind-read, .kind-listen, .kind-dialogue) > .choices > .choice:not(:disabled):hover { transform: translateY(-2px); }
+.arcade .exercise:is(.kind-choice, .kind-read, .kind-listen, .kind-dialogue) > .choices > .choice:not(:disabled):active { transform: translateY(2px); }
+.arcade .choice.correct { border-color: var(--correct); background: var(--correct-soft); box-shadow: 0 var(--lip) 0 var(--correct-lip); animation: land 420ms ease-out; }
+.arcade .choice.wrong { border-color: var(--wrong); background: var(--wrong-soft); box-shadow: 0 var(--lip) 0 var(--wrong-lip); animation: shake 350ms; }
+.arcade .choice.dim { opacity: 0.4; }
+.arcade .choice:disabled { cursor: default; }
+
+/* The verdict: it slides over the foot of the board, so the options stay where they were. */
+.arcade .action-bar.tap { display: none; }
+.arcade .action-bar.flash { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; gap: 6px; border-top-width: 3px; border-radius: var(--r-lg) var(--r-lg) 0 0; animation: slide-up 220ms ease-out both; }
+.arcade .action-bar.flash.good { background: var(--correct-soft); border-color: var(--correct); }
+.arcade .action-bar.flash.bad { background: var(--wrong-soft); border-color: var(--wrong); }
+.arcade .stage:has(+ .action-bar.flash) { padding-bottom: 190px; }
+.flash-head { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 1.25rem; }
+.flash.good .flash-head { color: var(--correct); }
+.flash.bad .flash-head { color: var(--wrong); }
+.flash-answer, .flash-why { margin: 0; }
+.flash-why { color: var(--muted); font-size: 0.95rem; }
+@keyframes land { 40% { transform: scale(1.05); } }
+@keyframes slide-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
 /* ---- Floating points and confetti ---- */
 .arcade { position: relative; }
