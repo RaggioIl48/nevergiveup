@@ -162,7 +162,7 @@ export async function meView(root, ctx) {
   const me = await ctx.refresh();
   const { entries } = await api("/writing");
   const health = await api("/health").catch(() => null);
-  const [test] = (await api("/placement").catch(() => ({ results: [] }))).results;
+  const test = (await api("/placement").catch(() => ({ results: [] }))).results.find((r) => r.counted);
   const saving = health?.backup?.problem
     ? h("p", { class: "storage-warn", role: "status" }, h("b", {}, "Accounts are not being saved. "), health.backup.problem)
     : "";

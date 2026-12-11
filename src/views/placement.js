@@ -38,7 +38,7 @@ export async function placementView(root, ctx) {
       info.open
         ? [h("button", { class: "key key-primary wide", type: "button", onClick: () => open(false) }, `Continue: part ${info.open.step} of ${info.parts.length}`), h("button", { class: "key key-quiet wide", type: "button", onClick: () => open(true) }, "Start again from the beginning")]
         : h("button", { class: "key key-primary wide", type: "button", onClick: () => open(false) }, last ? "Take a new test" : "Start the test"),
-      last ? null : h("a", { class: "key key-quiet wide", href: "#/quick-check" }, "No time now: 5-minute check"),
+      info.results.some((r) => r.counted) ? null : h("a", { class: "key key-quiet wide", href: "#/quick-check" }, "No time now: 5-minute check"),
       h("a", { class: "key key-quiet wide", href: "#/home" }, "Back to Home")),
     h("p", { class: "lt-note" }, "This is a practice test made by Upword. It is not a TOEFL test, it is not connected with ETS, and its score is an estimate.")));
 }

@@ -82,7 +82,7 @@ La prueba (`content/placement/`, `server/placement.js`, `src/views/placement.js`
 |---|---|---|---|---|---|---|
 | MCER | A1 | A2 | B1 | B2 | C1 | C2 |
 
-El resultado general es el promedio de las secciones medidas, redondeado a medio punto. Las respuestas correctas nunca llegan al navegador. La prueba se puede interrumpir entre partes y retomar durante siete días. Si la IA no está disponible, el resultado se marca como provisional y se puede volver a pedir la corrección. El control rápido de 20 preguntas sigue disponible como "Quick check".
+El resultado general es el promedio de las secciones medidas, redondeado a medio punto. Las respuestas correctas nunca llegan al navegador. La prueba se puede interrumpir entre partes y retomar durante siete días. Si la IA no está disponible, el resultado se marca como provisional y se puede volver a pedir la corrección. Una prueba casi vacía no cambia el nivel ni da XP. El control rápido de 20 preguntas sigue disponible como "Quick check".
 
 Límites:
 

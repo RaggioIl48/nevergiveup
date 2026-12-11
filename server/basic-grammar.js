@@ -56,7 +56,9 @@ const isVerb = (w) => VERB_S.has(w) || S_FORMS.has(w) || PAST.has(w) || BE.has(w
 function sharesVerb(tokens, and) {
   let verb = false;
   for (let i = and - 1; i >= Math.max(0, and - 8); i -= 1) {
-    if (PEOPLE.has(tokens[i]) || SUBJECTS.has(tokens[i]) || tokens[i] === "me") return !verb;
+    // A pronoun that is not right before "and" already has its own verb, even one that is not in the lists.
+    if (SUBJECTS.has(tokens[i])) return i === and - 1;
+    if (PEOPLE.has(tokens[i]) || tokens[i] === "me") return !verb;
     if (isVerb(tokens[i])) verb = true;
   }
   return !verb;
@@ -83,7 +85,7 @@ export function readTranscript(tokens) {
       else {
         const before = back(i, 1)[0] ?? "";
         // "He and she work": two people, so no -s. After a whole clause, "and she work" is an error.
-        const pair = before === "and" && (i < 3 || sharesVerb(tokens, i - 1) || SUBJECTS.has(t(i - 2)) || PEOPLE.has(t(i - 2)) || OWNER.has(t(i - 3)) || (noun && ["the", "a"].includes(t(i - 3))));
+        const pair = before === "and" && (i < 3 || (noun && sharesVerb(tokens, i - 1)) || SUBJECTS.has(t(i - 2)) || PEOPLE.has(t(i - 2)) || OWNER.has(t(i - 3)) || (noun && ["the", "a"].includes(t(i - 3))));
         const free = !pair && !NO_S_BEFORE.has(before) && !(noun && PREPOSITIONS.has(before)) && !back(i, 4).some((w) => SUBJUNCTIVE.has(w));
         // "it" is also an object ("make it work", "I love it have you seen"), so only its negative form is certain.
         const negative = verb === "don't" || verb === "dont";
@@ -110,7 +112,7 @@ export function readTranscript(tokens) {
     }
     if (t(i) === "will" || t(i) === "won't" || /^(i|you|he|she|it|we|they)'ll$/.test(t(i)) || t(i) === "gonna" || (t(i) === "going" && t(i + 1) === "to")) right.push(range("future", i, i));
     // "Helping people is important": the subject is the activity.
-    if (t(i) === "people" && t(i + 1) === "is" && !back(i, 4).some((w) => w.endsWith("ing")) && !PREPOSITIONS.has(t(i - 1)) && !["the", "these", "those"].includes(t(i - 1))) wrong.push(range("be_agreement", i, i + 1, "people are"));
+    if (t(i) === "people" && t(i + 1) === "is" && !back(i, 4).some((w) => w.endsWith("ing") && !["morning", "evening", "during"].includes(w)) && !PREPOSITIONS.has(t(i - 1)) && !["the", "these", "those"].includes(t(i - 1))) wrong.push(range("be_agreement", i, i + 1, "people are"));
     if ((t(i) === "i" && t(i + 1) === "am") || (["he", "she", "it"].includes(t(i)) && t(i + 1) === "is") || (["we", "you", "they", "people"].includes(t(i)) && t(i + 1) === "are")) right.push(range("be_agreement", i, i + 1));
     else if (/^(i'm|he's|she's|it's|we're|you're|they're)$/.test(t(i))) right.push(range("be_agreement", i, i));
     if (SURE_PAST.has(t(i))) right.push(range("past_simple", i, i));

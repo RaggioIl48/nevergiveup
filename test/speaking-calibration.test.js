@@ -141,4 +141,5 @@ test("correct plans, groups of people and -ing subjects are never reported as ba
   // What really is wrong is still found.
   assert.notEqual(pattern("tomorrow I go to the university and next week I buy a car"), "none");
   assert.notEqual(pattern("my sister studies and my brother live in Quito"), "none");
+  assert.equal(pattern("my sister very intelligent and she work in a bank and she have a car and she live alone"), "systematic");
 });

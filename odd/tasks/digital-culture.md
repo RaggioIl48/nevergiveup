@@ -27,8 +27,8 @@ Tests: `npm test` (node --test). Build: `npx vite build`.
 - [x] T4 Screens and Daily Review (S8, S9) · inline · 8217f67, 9532552 (view tests; home, timed round, result, missed list and library seen in the browser)
 - [x] T7 Mascots not cut (S11) · inline · 9532552 (measured through the whole animation at 375px)
 - [x] T8 Level test (S12) · inline · 53af99c (engine, routes and view tests; the nine parts done in the browser with simulated voice and microphone), library card
-- [ ] T5 Independent check (S1-S12): new stored tables are high-risk item 1 · delegated
-- [ ] T6 Documentation and close · inline
+- [x] T5 Independent check (S1-S12): new stored tables are high-risk item 1 · delegated · 4 blockers found, fixed in b1357d9 and 9212937, and confirmed closed
+- [x] T6 Documentation and close · inline · 7560ae4 and the last commit of the branch
 
 ## Log
 
@@ -402,3 +402,9 @@ Ambos módulos deben integrarse con el sistema de aprendizaje, vocabulario, prog
 - Scale and CEFR equivalence read on ets.org on 2026-12-11 (compare-scores, understand-scores). ETS does not publish there the exact number of items or minutes per task, so ours are our own and the app does not present them as ETS data.
 - The existing exam bank was not reused: its right option is the longest in 74% of the questions, so it can be guessed.
 - Simulated learners: the estimate is within 0.75 of the true score in 97-100% of cases, with a bias between -0.17 and +0.09. This checks the arithmetic, not the difficulty of the questions with real people.
+
+### L5 Independent check, 2026-12-11
+
+- Blockers: correct plans ("tomorrow I have an exam") and shared subjects ("my cousin Ana and my brother live") counted as basic errors and could lower a B2 speaker to A2; two sentences to build had another correct order; one gap had two right options. All fixed with tests that failed first; the recheck confirmed it.
+- Also changed: unread writing or speaking stops at 4.5, an almost empty test sets no level and gives no XP, XP of the test once a day, the quick check does not replace a full result, about 20 repeated or weak options rewritten.
+- Accepted limits: time limits live in the browser; the listening text reaches the browser because the device reads it aloud; no real AI provider, microphone or production backup was used in the checks.

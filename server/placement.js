@@ -53,7 +53,7 @@ export function mountPlacement(app, { db, requireUser, addXp, tzOf, coach }) {
       else if (wordsIn(t.text) < 15) test.state.reviews[id] = { level: "A1", note: "The text was empty or very short." };
     }
   };
-  // counted: whether this test sets the level. An almost empty one never replaces a level that the learner already has.
+  // counted: whether this test sets the level. An almost empty one never does.
   const score = (test, counted) => { test.result = { ...scoreTest(test.state, test.state.reviews), counted }; };
   const place = (test) => { if (test.result.counted) db.prepare("UPDATE users SET level = ?, level_score = ? WHERE id = ?").run(test.result.cefr, test.result.score, test.user_id); };
 
@@ -62,15 +62,18 @@ export function mountPlacement(app, { db, requireUser, addXp, tzOf, coach }) {
     test.state.at = null;
     settle(test);
     const enough = answeredShare(test.state) >= ENOUGH;
-    score(test, enough || !user.level);
-    const [last] = finished(user.id);
+    score(test, enough);
+    const last = finished(user.id).find((t) => t.result.counted);
     const xp = !enough || (last && last.finished_at > Date.now() - 86400000) ? 0 : last ? 20 : 60;
     db.exec("BEGIN");
     try {
       save(test);
       place(test);
       addXp(user.id, xp, offset);
-      db.prepare("DELETE FROM placement_tests WHERE user_id = ? AND finished_at IS NOT NULL AND id NOT IN (SELECT id FROM placement_tests WHERE user_id = ? AND finished_at IS NOT NULL ORDER BY finished_at DESC, rowid DESC LIMIT ?)").run(user.id, user.id, KEEP_RESULTS);
+      // Empty tests never push a real result out.
+      const all = finished(user.id);
+      const keep = new Set([all[0], ...all.filter((t) => t.result.counted).slice(0, KEEP_RESULTS)].map((t) => t.id));
+      for (const t of all) if (!keep.has(t.id)) db.prepare("DELETE FROM placement_tests WHERE id = ?").run(t.id);
       db.exec("COMMIT");
     } catch (e) { db.exec("ROLLBACK"); throw e; }
   };

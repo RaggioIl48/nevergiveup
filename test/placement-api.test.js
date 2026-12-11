@@ -164,3 +164,16 @@ test("level test: a reply without a level is a failure, not a result, and odd va
   assert.deepEqual(result.sections.writing.missing, ["writing2", "writing3"]);
   close();
 });
+
+test("level test: an empty first test leaves the learner without a level, and later real ones keep their place", async () => {
+  const { call, close } = await boot();
+  await take(call, { fill: () => null });
+  assert.deepEqual([(await call("/me")).data.user.level, (await call("/me")).data.todayXp], [null, 0]);
+  const { data } = await take(call);
+  assert.equal((await call("/me")).data.todayXp, 60);
+  for (let i = 0; i < 7; i += 1) await take(call, { fill: () => null });
+  const { results } = (await call("/placement")).data;
+  assert.ok(results.some((r) => r.id === data.id));
+  assert.equal(results.length, 2);
+  close();
+});
