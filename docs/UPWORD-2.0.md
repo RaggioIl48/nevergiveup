@@ -48,13 +48,49 @@ El intervalo crece cuando se acierta después de esperar y se acorta al fallar. 
 
 ### 2.4 Datos
 
-Las tablas nuevas se agregan sin tocar las existentes: `concepts` (dominio por persona), `skill_days` (aciertos por habilidad y día), `challenge_games` y `challenge_runs`. Todas entran en el backup. El avance de las lecciones nuevas usa la tabla `progress` actual con identificadores nuevos, así que el avance anterior queda intacto.
+Las tablas nuevas se agregan sin tocar las existentes: `concepts` (dominio por persona), `skill_days` (aciertos por habilidad y día), `challenge_games`, `challenge_runs`, `challenge_questions` (última respuesta por pregunta), `challenge_points` (puntos por partida) y `placement_tests` (pruebas de nivel). Todas entran en el backup. El avance de las lecciones nuevas usa la tabla `progress` actual con identificadores nuevos, así que el avance anterior queda intacto.
 
 El historial se guarda resumido por día y habilidad. Guardar cada respuesta haría crecer el Gist hasta superar su límite.
 
 ### 2.5 English Challenge
 
 El servidor crea la partida con una lista fija de preguntas y corrige las respuestas. Una partida (`challenge_games`) puede tener varios intentos (`challenge_runs`). Para jugar entre amigos sólo falta invitar a otra persona a la misma partida.
+
+**Digital Culture** es la parte principal del juego: ocho categorías sobre el mundo digital, con preguntas propias en `content/digital/`. Cada pregunta separa el nivel de inglés (A1 a C2) de la dificultad del tema (1 a 3). Después de responder se ve el resultado, la explicación en inglés, el apoyo en español, el vocabulario con un ejemplo y una pregunta para contestar en voz alta. Las palabras de las preguntas falladas entran en Daily Review; las demás se pueden agregar a mano.
+
+- Modos: clásico (diez preguntas), contrarreloj (sesenta segundos; el reloj se detiene durante la explicación) y escalera (de A1 a C2 con tres vidas). Además hay un desafío diario de ocho preguntas y una lista de preguntas falladas.
+- Se sube de nivel al responder 12 preguntas distintas del nivel con 75% de aciertos.
+- Las partidas con contenido de las lecciones siguen disponibles en "English skills rounds", con sus estadísticas anteriores.
+
+| Categoría | A1 | A2 | B1 | B2 | C1 | C2 | Total |
+|---|---|---|---|---|---|---|---|
+| Cada una de las ocho | 10 | 15 | 18 | 16 | 11 | 8 | 78 |
+| Banco completo | 80 | 120 | 144 | 128 | 88 | 64 | 624 |
+
+### 2.5.1 Prueba de nivel
+
+La prueba (`content/placement/`, `server/placement.js`, `src/views/placement.js`) toma como referencia el TOEFL iBT vigente desde el 21 de enero de 2026: cuatro secciones, los mismos tipos de tarea y la escala de 1 a 6 con la equivalencia MCER que publica ETS.
+
+| Sección | Tareas | Cómo se corrige |
+|---|---|---|
+| Reading | Completar letras, textos cotidianos y textos académicos | El servidor. La segunda parte se adapta al resultado de la primera |
+| Listening | Elegir la respuesta, conversaciones, anuncios y charlas | El servidor. La segunda parte se adapta |
+| Writing | Ordenar oraciones, correo y debate | El servidor (25%) y la IA (75%) |
+| Speaking | Repetir oraciones y entrevista | El servidor (30%) y la IA (70%) |
+
+| Escala 1 a 6 | 1 a 1.5 | 2 a 2.5 | 3 a 3.5 | 4 a 4.5 | 5 a 5.5 | 6 |
+|---|---|---|---|---|---|---|
+| MCER | A1 | A2 | B1 | B2 | C1 | C2 |
+
+El resultado general es el promedio de las secciones medidas, redondeado a medio punto. Las respuestas correctas nunca llegan al navegador. La prueba se puede interrumpir entre partes y retomar durante siete días. Si la IA no está disponible, el resultado se marca como provisional y se puede volver a pedir la corrección. El control rápido de 20 preguntas sigue disponible como "Quick check".
+
+Límites:
+
+- El resultado es una estimación. No es un puntaje oficial ni tiene relación con ETS.
+- La dificultad de cada pregunta se asignó por criterio, no con respuestas de personas reales. Las simulaciones comprueban el cálculo, no las preguntas.
+- ETS no detalla en esas páginas la cantidad exacta de preguntas ni los minutos por tarea; los de Upword son propios.
+- Las voces de Listening son las del navegador, y Speaking depende de su reconocimiento de voz: no se evalúa la pronunciación.
+- La corrección de textos llega hasta B2, así que Writing difícilmente supera ese nivel.
 
 ### 2.6 Carga progresiva
 
@@ -83,6 +119,7 @@ Cada nivel apunta a ocho unidades. La app sólo muestra unidades terminadas: el 
 | D | Conexión con Speaking, Writing, Listening y Shadowing | Primera entrega |
 | E | English Challenge individual | Primera entrega |
 | F | Navegación, inicio y progreso | Primera entrega |
+| H | Digital Culture, calibración de Speaking y prueba de nivel | Hecha, sin publicar |
 | G | Pruebas con personas reales y ampliación del contenido | Pendiente |
 
 ## 5. Reglas de calidad del contenido

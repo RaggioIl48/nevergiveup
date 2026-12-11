@@ -1,4 +1,4 @@
-// Builds and validates nothing at run time that the tests do not check: 600+ original questions in one shape.
+// Turns the rows of the category files into questions of one shape. The tests check every row.
 // Row: [number, CEFR level, difficulty 1-3, format, topic, question, answers, why, Spanish, word keys, extras]
 //   answers: options with the right one first; true/false for "tf"; word keys for "match".
 //   difficulty: how hard the subject is, apart from the English. extras: { text, src, ask }.

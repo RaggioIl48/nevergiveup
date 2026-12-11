@@ -4,11 +4,11 @@ Plataforma de inglés (A1 → C2) para un grupo de amigos. Mobile-first, instala
 
 ## Qué incluye
 
-- Diagnóstico adaptativo (20 preguntas) que estima tu nivel y coloca tu punto de partida.
+- Prueba de nivel de cuatro habilidades con las tareas y la escala de 1 a 6 del TOEFL iBT actual (estimación propia, sin relación con ETS), y un control rápido de 20 preguntas. El resultado coloca tu punto de partida.
 - Ruta por niveles de A1 a C2. Cada lección explica primero y después hace practicar, recordar y producir. Las 30 lecciones originales siguen disponibles, ahora con la regla antes de las preguntas.
 - Fichas de phrasal verbs (un significado por ficha), colocaciones, idioms, expresiones y falsos amigos.
 - Daily Review: repaso espaciado por concepto, según lo que cada persona recuerda.
-- English Challenge: partidas individuales por categoría (diez preguntas, contrarreloj o tres vidas) con preguntas de las lecciones.
+- English Challenge: partidas individuales (diez preguntas, contrarreloj o escalera con tres vidas) sobre cultura digital, con 624 preguntas en ocho categorías, desafío diario y repaso de lo fallado. También hay partidas con preguntas de las lecciones.
 - Cómo funciona por dentro, qué contenido hay y cómo agregar una lección: [docs/UPWORD-2.0.md](docs/UPWORD-2.0.md).
 - Labs: 120 speaking prompts (IELTS Parts 1-3 and TOEFL independent, integrated and interview formats), 14 listening clips with real human voices (LibriSpeech / LibriVox readers, CC BY 4.0, openslr.org/12), 18 handwriting prompts.
 - Laboratorios de speaking, listening y writing a mano.

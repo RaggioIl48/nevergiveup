@@ -16,14 +16,18 @@ Tests: `npm test` (node --test). Build: `npx vite build`.
 - **S8 After each answer.** Result, explanation in English, Spanish support, new vocabulary with an example, a follow-up question. Words can join the existing Daily Review.
 - **S9 Mechanics.** The three modes, random category, progressive difficulty, timed rounds, streaks, scores, category stats, mistake history, daily challenge, retry of missed questions, level progress. Ready for friends later, no multiplayer now.
 - **S10 Restrictions.** "No reconstruir Upword. No eliminar las funcionalidades actuales. No romper Speaking Coach ni Writing Coach. No modificar innecesariamente el sistema de autenticación. No perder datos de usuarios. No alterar las copias de seguridad. No exponer claves de IA. No introducir dependencias innecesarias. No generar contenido masivo sin validación. Mantener compatibilidad con producción."
+- **S11 Animation.** "la animación del lobo y el pinguino se ve cortada, no está bien posicionada": the two mascots are seen in full in every place, also while they move.
+- **S12 Level test.** "se debe mejorar bastante el examen del diagnotisco, quisiera que fuera tipo toefl y tener esa referencia para dar el nivel". Assumptions: the current TOEFL iBT (since 21 January 2026) is the reference: four sections, its kinds of task, its 1-6 scale and ETS's own CEFR equivalence. Own questions, marked on the server, no answers sent to the browser. It can be paused between parts. The old 20-question check stays as "Quick check". The screens say that it is an estimate, not connected with ETS.
 
 ## Tasks
 
 - [x] T1 Speaking calibration (S1-S5) · inline · 7201156
 - [x] T2 Challenge engine, vocabulary and stored data (S6-S10) · inline · ecbbad2
 - [x] T3 Question bank and its validation (S6, S7) · inline · ecbbad2 (624 questions; structure and facts checked, no independent reading for ambiguity yet)
-- [ ] T4 Screens and Daily Review (S8, S9) · inline · screens written; home and one answer seen at 375px. Open: view tests, result, missed list, timed round, desktop, library card
-- [ ] T5 Independent check (S1-S10): new stored tables are high-risk item 1 · delegated
+- [x] T4 Screens and Daily Review (S8, S9) · inline · 8217f67, 9532552 (view tests; home, timed round, result, missed list and library seen in the browser)
+- [x] T7 Mascots not cut (S11) · inline · 9532552 (measured through the whole animation at 375px)
+- [x] T8 Level test (S12) · inline · 53af99c (engine, routes and view tests; the nine parts done in the browser with simulated voice and microphone), library card
+- [ ] T5 Independent check (S1-S12): new stored tables are high-risk item 1 · delegated
 - [ ] T6 Documentation and close · inline
 
 ## Log
@@ -386,3 +390,15 @@ Ambos módulos deben integrarse con el sistema de aprendizaje, vocabulario, prog
 
 - The final speaking level was the median of five dimensions with no count of basic errors, so one weak dimension out of five could not lower it. That is the inflation described in the request.
 - The earlier Challenge questions come from the lessons (grammar, vocabulary). They stay playable as "English skills", with their old statistics.
+
+### L3 Request, 2026-12-11 (verbatim)
+
+> si puedes continuar con la tarea, pero, ademá,s quiero que tengas en cuenta la animación del lobo y el pinguino se ve cortada, no está bien posicionada.
+>
+> otra cosa que se debe mejorar y necesito urgente, es que se debe mejorar bastante el examen del diagnotisco, quisiera que fuera tipo toefl y tener esa referencia para dar el nivel. Ahora continua con las demas tareas
+
+### L4 Level test decisions
+
+- Scale and CEFR equivalence read on ets.org on 2026-12-11 (compare-scores, understand-scores). ETS does not publish there the exact number of items or minutes per task, so ours are our own and the app does not present them as ETS data.
+- The existing exam bank was not reused: its right option is the longest in 74% of the questions, so it can be guessed.
+- Simulated learners: the estimate is within 0.75 of the true score in 97-100% of cases, with a bias between -0.17 and +0.09. This checks the arithmetic, not the difficulty of the questions with real people.
