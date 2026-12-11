@@ -142,8 +142,11 @@ export function mountCourse(app, { db, requireUser, addXp, tzOf, localDay, coach
     const marked = mark(req.body?.answers, (id) => items.get(id), 40);
     if (!marked) return res.status(400).json({ error: "Invalid answers" });
     const correct = marked.filter((m) => m.ok).length;
-    const states = inOneGo(() => { addXp(req.user.id, correct * 2, tzOf(req)); return learn(req.user.id, tzOf(req), marked); });
-    res.json({ correct, gained: correct * 2, concepts: [...new Set(marked.map((m) => m.item.concept))].map((id) => ({ id, term: concepts.get(id).term, es: concepts.get(id).es, state: stateOf(states.get(id)), due: states.get(id).due })) });
+    // Points only for what needed practice: repeating the same answers the same day earns nothing.
+    const before = statesOf(req.user.id);
+    const gained = marked.filter((m) => m.ok && (!before.has(m.item.concept) || isDue(before.get(m.item.concept)))).length * 2;
+    const states = inOneGo(() => { if (gained) addXp(req.user.id, gained, tzOf(req)); return learn(req.user.id, tzOf(req), marked); });
+    res.json({ correct, gained, concepts: [...new Set(marked.map((m) => m.item.concept))].map((id) => ({ id, term: concepts.get(id).term, es: concepts.get(id).es, state: stateOf(states.get(id)), due: states.get(id).due })) });
   });
 
   const LIBRARY = { "phrasal-verbs": (c) => c.type === "pv", vocabulary: (c) => c.type !== "pv" };
@@ -234,9 +237,11 @@ export function mountCourse(app, { db, requireUser, addXp, tzOf, localDay, coach
     const own = !normalize(item.model).includes(normalize(text)) && normalize(text) !== normalize(item.model);
     const used = card ? usesTarget(text, card) : true;
     if (!own || !used) return res.json({ own, used, checked: false });
+    const before = statesOf(req.user.id).get(item.concept);
     const result = await checkUse(req.user, tzOf(req), item.concept, text, req.body.spoken === true, item.q);
-    if (result.correct) addXp(req.user.id, 5, tzOf(req));
-    res.json({ own, used, gained: result.correct ? 5 : 0, ...result });
+    const gained = result.correct && (!before?.ev.produce || isDue(before)) ? 5 : 0;
+    if (gained) addXp(req.user.id, gained, tzOf(req));
+    res.json({ own, used, gained, ...result });
   });
 
   app.get("/api/course/task/:concept", requireUser, (req, res) => {
@@ -260,7 +265,7 @@ export function mountCourse(app, { db, requireUser, addXp, tzOf, localDay, coach
 
   app.post("/api/challenge", requireUser, (req, res) => {
     const { mode, category = "mixed" } = req.body || {};
-    if (!Object.hasOwn(MODES, String(mode)) || (category !== "mixed" && !CATEGORIES.some((c) => c.id === category))) return res.status(400).json({ error: "Invalid challenge" });
+    if (typeof mode !== "string" || !Object.hasOwn(MODES, mode) || (category !== "mixed" && !CATEGORIES.some((c) => c.id === category))) return res.status(400).json({ error: "Invalid challenge" });
     const recent = db.prepare("SELECT items FROM challenge_games WHERE created_by = ? ORDER BY created_at DESC, rowid DESC LIMIT 4").all(req.user.id).flatMap((g) => JSON.parse(g.items));
     const weak = [...statesOf(req.user.id)].filter(([, s]) => s.lapses > 0 || stateOf(s) === "learning").flatMap(([id]) => itemsByConcept.get(id).map((a) => a.id));
     const failed = [...db.prepare("SELECT item_id FROM mistakes WHERE user_id = ? AND box = 0").all(req.user.id).map((r) => r.item_id), ...weak];

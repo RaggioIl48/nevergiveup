@@ -97,7 +97,7 @@ export const classes = {
     guided: [
       ch(an, "work", "My sister is ___ doctor.", ["a", "an", "(nothing)"], 0, "Doctor starts with a consonant sound.", "Say it aloud: d…"),
       ch(an, "work", "He's ___ architect.", ["a", "an", "(nothing)"], 1, "Architect starts with a vowel sound.", "Say it aloud: a…"),
-      ty(an, "daily", "The film is ___ hour long.", "an", "The “h” is silent, so use “an”.", "The “h” has no sound."),
+      ty(an, "daily", "The film is ___ hour long. (a or an)", "an", "The “h” is silent, so use “an”.", "The “h” has no sound."),
       fx(an, "work", "They are a teachers.", "a", "No “a” before a plural: They are teachers."),
     ],
     context: [
@@ -204,7 +204,7 @@ export const classes = {
     ],
     notice: ch(hd, "work", "Which version criticises the plan and still keeps the conversation going?", ["The plan ignores the budget.", "The plan doesn't seem to take the budget fully into account.", "Maybe possibly the plan could perhaps have some kind of issue."], 1, "It names the problem clearly, with one device (seem) and a limit (fully)."),
     guided: [
-      ch(hd, "study", "The results ___ that sleep affects memory.", ["suggest", "demonstrate without doubt", "are suggesting to"], 0, "“Suggest” presents evidence without claiming proof. It is followed by “that”.", "You have evidence, not proof."),
+      ch(hd, "study", "Choose the cautious option. The results ___ that sleep affects memory.", ["suggest", "demonstrate without doubt", "are suggesting to"], 0, "“Suggest” presents evidence without claiming proof. It is followed by “that”.", "You have evidence, not proof."),
       ty(hd, "work", "Customers ___ to prefer shorter forms. (as a general tendency)", "tend", "“Tend to” describes a pattern and allows exceptions.", "Four letters, followed by “to”."),
       ch(hd, "work", "You want a favour from a senior colleague. Which is the most tactful?", ["I want you to read my draft.", "I was wondering if you could have a look at my draft.", "You will read my draft, won't you?"], 1, "The past form “was wondering” gives the other person room to say no."),
       fx(hd, "study", "It would seems that the data is incomplete.", "seems", "After “would”, use the base form: it would seem."),
@@ -215,7 +215,7 @@ export const classes = {
       sh(hd, "work", "I would argue that the opposite is true."),
     ],
     recall: [
-      tr(hd, "register", "Soften it with “seem”: “You have misunderstood the question.”", "You seem to have misunderstood the question", "Seem + to have + past participle refers to the past."),
+      tr(hd, "register", "Soften it with “seem”: “You have misunderstood the question.”", "You seem to have misunderstood the question|It seems [that|] you have misunderstood the question", "Seem + to have + past participle refers to the past."),
       tr(hd, "register", "Soften it with “tend to”: “Managers avoid this topic.”", "Managers tend to avoid this topic", "Tend to + base form."),
       tr(hd, "register", "Make it more tactful. Start with “I was wondering if”: “Can you move the meeting?”", "I was wondering if you [could|would|might] move the meeting", "Past form for a present request."),
       ty(hd, "study", "There ___ to be a link between the two. (look like; be probably true)", "[seems|appears]", "“There seems to be” avoids stating it as a fact."),

@@ -49,6 +49,26 @@ test("schedule: intervals grow after waiting, harder retrieval grows them more, 
   assert.ok(scarred.stability < clean.stability, "a concept that keeps failing is seen more often");
 });
 
+test("schedule: what was due is never due again right after a right answer", () => {
+  const long = [0, 1, 3, 8, 20, 45].reduce((s, day) => ok(s, "apply", day), null);
+  const failed = bad(long, "apply", 90);
+  assert.ok(failed.stability > 4 && isDue(failed, T0 + 91 * DAY), "a strong memory that failed is asked the next day");
+  const back = ok(failed, "recall", 91);
+  assert.ok(!isDue(back, T0 + 92 * DAY));
+  assert.equal(back.stability, failed.stability, "one day of waiting does not stretch the interval");
+  const early = ok(back, "recall", 92);
+  assert.equal(early.due, back.due, "practising before it is due does not move the date");
+});
+
+test("mastery: needs three weeks really waited, and changing the tense is not another context", () => {
+  let s = ok(ok(null, "recall", 0, { ctx: "tenses" }), "apply", 0, { ctx: "register" });
+  assert.equal(stateOf(s), "recognised");
+  for (const [day, rung, ctx] of [[0, "recall", "home"], [0, "apply", "work"], [1, "produce", "writing"], [4, "apply", "home"], [13, "apply", "home"]]) s = ok(s, rung, day, { ctx });
+  assert.ok(s.stability >= 21);
+  assert.equal(stateOf(s), "usable", "the longest wait so far is nine days");
+  assert.equal(stateOf(ok(s, "apply", 34)), "mastered");
+});
+
 test("mastery: a hinted answer is evidence of understanding, not of recall", () => {
   const s = ok(null, "recall", 0, { hinted: true });
   assert.equal(s.ev.recall, 0);

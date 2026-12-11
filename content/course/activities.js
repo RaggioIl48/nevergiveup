@@ -1,6 +1,6 @@
 // Turns a card into its activities with fixed rules: the same card always gives the same activities and ids,
 // so the server can grade them and a learner's history keeps its meaning.
-import { normalize } from "../grade.js";
+import { normalize, loose } from "../grade.js";
 
 const hash = (s) => [...s].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 // A stable shuffle: depends only on the seed.
@@ -32,6 +32,25 @@ export function cardsOf(entries) {
     : [{ ...e, id: `${e.type === "collocation" ? "co" : e.type === "idiom" ? "id" : e.type === "expression" ? "ex" : "ff"}.${e.id}`, entry: e.id, siblings: 1 }]));
 }
 
+// "sensato (no “sensible”)" would give the answer away among the options.
+const bare = (es) => es.replace(/ \(no “[^”]*”\)/, "");
+const PRONOUN = /^(me|you|him|her|it|us|them)$/i;
+
+// The sentence to put in order, with every order that is also right. Only one sentence at a time, because two
+// sentences could change places, and only verbs whose object is known, because the particle can move.
+function orderOf(card) {
+  if (card.order) return card.order;
+  const [ctx, text] = card.ex[1];
+  const sentence = plain(text);
+  const parts = marked(text);
+  if (sentence.split(" ").length > 11 || /[.?!] /.test(sentence)) return null;
+  if (card.grammar !== "separable") return [ctx, sentence];
+  if (parts.length !== 2) return null;
+  const object = text.slice(text.indexOf("}") + 1, text.lastIndexOf("{")).trim();
+  if (PRONOUN.test(object) || card.fixedObject) return [ctx, sentence];
+  return [ctx, sentence, plain(text.replace(/\} .* \{[^}]*\}/, `} ${parts[1]} ${object}`))];
+}
+
 // Wrong definitions and translations come first from the other meanings of the same verb, which is the
 // distinction worth learning, then from other cards of the same kind.
 function rivals(card, deck, field) {
@@ -53,7 +72,7 @@ export function activitiesFor(card, deck) {
     why: `${card.term}: ${card.def} (${card.es}).`,
   });
   add("spanish", "recognise", "vocabulary", third[0], {
-    ...choice(`“${plain(third[1])}” Which translation fits ${target} in this sentence?`, card.es, rivals(card, deck, "es"), `${card.id}s`),
+    ...choice(`“${plain(third[1])}” Which translation fits ${target} in this sentence?`, bare(card.es), rivals(card, deck, "es").map(bare), `${card.id}s`),
     why: `Here ${target} means “${card.def}”.`,
   });
   const family = deck.filter((c) => c.entry === card.entry && c.id !== card.id);
@@ -91,17 +110,20 @@ export function activitiesFor(card, deck) {
     add("word", "recall", "vocabulary", "recall", { kind: "type", q: card.key[0], a: variants(card.key[1]), hints: [`It means “${card.def}”.`], why: card.rule || `${card.term}: ${card.def}.` });
   }
   // The whole expression, in the right form.
+  // "asistir a" could also be "go to", so a false friend shows its first letter.
+  const cue = card.type === "false-friend" ? `; it starts with “${card.term[0]}”` : "";
   const whole = [second, first].find(([, s]) => marked(s).length === 1);
   if (whole) {
     add("form", "recall", "vocabulary", whole[0], {
-      kind: "type", q: `${blank(whole[1])} (${card.type === "pv" ? card.term : card.es})`, a: [marked(whole[1])[0]], hints: [`Meaning: ${card.def}.`, `It has ${marked(whole[1])[0].split(" ").length} words.`],
+      kind: "type", q: `${blank(whole[1])} (${card.type === "pv" ? card.term : bare(card.es)}${cue})`, a: [marked(whole[1])[0], ...(card.formAlso || [])], hints: [`Meaning: ${card.def}.`, `It has ${marked(whole[1])[0].split(" ").length} words.`],
       why: `Complete sentence: “${plain(whole[1])}”`,
     });
   }
-  const words = plain(second[1]).split(/\s+/);
-  if (words.length <= 11 && (card.grammar !== "separable" || marked(second[1]).length === 2)) {
-    add("order", "recall", "grammar", second[0], {
-      kind: "order", q: stableShuffle(words, `${card.id}o`).join(" / "), a: [plain(second[1])], hints: [`It starts with “${words[0]}”.`], why: card.pattern ? `Pattern: ${card.pattern}.` : `${card.term}: ${card.def}.`,
+  const order = orderOf(card);
+  if (order) {
+    const words = order[1].split(/\s+/);
+    add("order", "recall", "grammar", order[0], {
+      kind: "order", q: stableShuffle(words, `${card.id}o`).join(" / "), a: order.slice(1), hints: [`It starts with “${words[0]}”.`], why: card.pattern ? `Pattern: ${card.pattern}.` : `${card.term}: ${card.def}.`,
     });
   }
   add("dictation", "recall", "listening", third[0], { kind: "dictation", say: plain(third[1]), a: [plain(third[1])], why: `${card.term}: ${card.def}.` });
@@ -114,7 +136,10 @@ export function activitiesFor(card, deck) {
       hints: [hintWords], why: isPv ? `${card.term} is more natural in conversation.` : card.rule,
     });
   }
-  add("translate", "apply", "writing", "translation", { kind: "transform", q: `Say it in English: “${card.tr[0]}”`, a: variants(card.tr[1]), hints: [isPv ? `Use ${target}.` : `It contains: ${target}.`], why: `Remember: ${card.trap[2]}` });
+  // Several translations are right, so the task names the one it wants. With collocations, only the noun: the verb is the point.
+  add("translate", "apply", "writing", "translation", {
+    kind: "transform", q: `Say it in English: “${card.tr[0]}” Use “${card.type === "collocation" ? card.term.split(" ").at(-1) : card.term}”.`, a: variants(card.tr[1]), hints: [card.pattern ? `Pattern: ${card.pattern}.` : `Meaning: ${card.def}.`], why: `Remember: ${card.trap[2]}`,
+  });
   add("produce", "produce", "production", "personal", { kind: "produce", q: card.ask, target: card.term, model: third[1].replace(/[{}]/g, ""), why: "" });
   return out;
 }
@@ -123,7 +148,7 @@ const IRREGULAR = { do: ["did", "done", "does"], get: ["got", "gotten"], make: [
 
 // Did the learner use the target, in any tense, also with words in the middle ("pick my sister up")?
 export function usesTarget(text, card) {
-  const said = ` ${normalize(text)} `;
+  const said = ` ${loose(text)} `;
   const forms = card.ex.flatMap(([, s]) => [marked(s)]);
   const base = card.term.split(" ");
   const verb = base[0];
@@ -133,11 +158,16 @@ export function usesTarget(text, card) {
     verbs.add(`${w.replace(/e$/, "")}ing`).add(`${w}${w.at(-1)}ing`).add(w.replace(/y$/, "ied")).add(w.replace(/y$/, "ies"));
   }
   for (const w of IRREGULAR[verb] || []) verbs.add(w);
-  const tail = base.slice(1).map((w) => normalize(w)).filter(Boolean);
+  const tail = base.slice(1).map((w) => loose(w)).filter(Boolean);
   if (card.type === "false-friend") return new RegExp(` (${[...verbs].join("|")}) `).test(said);
-  if (card.type === "pv") return new RegExp(` (${[...verbs].join("|")}) ([a-z']+ ){0,4}?${tail.join(" ")} `).test(said);
+  if (card.type === "pv") return new RegExp(` (${[...verbs].join("|")}) (?:(?!(?:and|but|or|so|then|because) )[a-z0-9']+ ){0,4}?${tail.join(" ")} `).test(said);
   // Collocations and idioms: the verb in any form and the other key words close behind it.
   const key = tail.filter((w) => !["a", "an", "the", "to", "you", "your", "someone", "up", "of", "on", "in"].includes(w));
-  if (card.type === "collocation" || /^(break|hit|get|cost)$/.test(verb)) return new RegExp(` (${[...verbs].join("|")}) ([a-z']+ ){0,5}?${key.map((w) => `${w}s?`).join(" ([a-z']+ ){0,3}?")} `).test(said);
-  return said.includes(` ${normalize(card.term)} `) || said.includes(` ${normalize(card.term).replace("it's ", "")} `);
+  if (card.type === "collocation" || /^(break|hit|get|cost)$/.test(verb)) {
+    const any = `(?:${[...verbs].join("|")})`;
+    const rest = key.map((w) => `${w}s?`).join(" ([a-z0-9']+ ){0,3}?");
+    // Also the other way round: "the best decision I have ever made".
+    return new RegExp(` ${any} ([a-z0-9']+ ){0,5}?${rest} | ${rest} ([a-z0-9']+ ){0,5}?${any} `).test(said);
+  }
+  return said.includes(` ${loose(card.term)} `) || said.includes(` ${loose(card.term).replace("it's ", "")} `);
 }

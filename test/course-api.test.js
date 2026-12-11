@@ -89,6 +89,11 @@ test("daily review: concepts come back when due, in an activity that was not jus
   const res = await call("/course/review", { answers: asked.map((a) => ({ id: a.id, response: right(items.get(a.id)) })) });
   assert.equal(res.data.correct, asked.length);
   assert.ok(db.prepare("SELECT MAX(json_extract(state, '$.stability')) AS s FROM concepts").get().s > before);
+  assert.ok(res.data.gained > 0);
+  assert.equal((await call("/course/review")).data.items.length, 0, "what was just answered is not due any more");
+  const again = await call("/course/review", { answers: asked.map((a) => ({ id: a.id, response: right(items.get(a.id)) })) });
+  assert.equal(again.data.gained, 0, "repeating what is not due earns no points");
+  assert.equal((await call("/challenge", { mode: ["classic"] })).status, 400);
   assert.equal((await call("/course/review", { answers: [{ id: "nope", response: 1 }] })).status, 400);
   close();
 });
