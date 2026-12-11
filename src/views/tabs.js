@@ -57,7 +57,7 @@ export async function homeView(root, ctx) {
   root.append(h("div", { class: "home-grid" },
     h("a", { class: "tile big", href: `#/path/${level.level}` }, h("small", {}, `Level ${level.level}`), h("b", {}, `${level.done} of ${level.total} lessons`), bar(share(level.done, level.total), `Level ${level.level} progress`)),
     h("a", { class: "tile big", href: "#/progress" }, h("small", {}, "You can use"), h("b", {}, `${known} ${known === 1 ? "expression" : "expressions"}`), h("span", { class: "muted" }, `${states.recognised + states.learning} more on the way`)),
-    h("a", { class: "tile big", href: "#/challenge" }, h("small", {}, "English Challenge"), h("b", {}, "Play a quick round"), h("span", { class: "muted" }, "Ten questions, one minute or three lives"))));
+    h("a", { class: "tile big", href: "#/challenge" }, h("small", {}, "English Challenge"), h("b", {}, "Digital Culture"), h("span", { class: "muted" }, "Play about the internet, AI, security and more"))));
 
   if (skills.length >= 2) {
     const best = skills[0], weak = skills.at(-1);
@@ -132,7 +132,7 @@ function weekChart(me) {
 
 export async function practiceView(root) {
   const rows = [
-    ["#/challenge", "Swords", "English Challenge", "Quick rounds by category"],
+    ["#/challenge", "Swords", "English Challenge", "Digital Culture: quick rounds in eight categories"],
     ["#/phrasal-verbs", "Layers", "Phrasal verbs", "Every meaning on its own card"],
     ["#/vocabulary", "BookOpen", "Vocabulary", "Collocations, idioms, expressions and false friends"],
     ["#/speaking", "MessageCircle", "Speaking", "TOEFL/IELTS-style prompts with prep time"],

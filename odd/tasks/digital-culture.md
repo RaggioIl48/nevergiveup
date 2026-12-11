@@ -19,10 +19,10 @@ Tests: `npm test` (node --test). Build: `npx vite build`.
 
 ## Tasks
 
-- [ ] T1 Speaking calibration (S1-S5) · inline
-- [ ] T2 Challenge engine, vocabulary and stored data (S6-S10) · inline
-- [ ] T3 Question bank and its validation (S6, S7) · inline
-- [ ] T4 Screens and Daily Review (S8, S9) · inline
+- [x] T1 Speaking calibration (S1-S5) · inline · 7201156
+- [x] T2 Challenge engine, vocabulary and stored data (S6-S10) · inline · ecbbad2
+- [x] T3 Question bank and its validation (S6, S7) · inline · ecbbad2 (624 questions; structure and facts checked, no independent reading for ambiguity yet)
+- [ ] T4 Screens and Daily Review (S8, S9) · inline · screens written; home and one answer seen at 375px. Open: view tests, result, missed list, timed round, desktop, library card
 - [ ] T5 Independent check (S1-S10): new stored tables are high-risk item 1 · delegated
 - [ ] T6 Documentation and close · inline
 

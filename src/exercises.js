@@ -41,7 +41,9 @@ function playButtons(text) {
 }
 
 function options(ex, api) {
-  const order = shuffle(ex.options.map((text, index) => ({ text, index })));
+  const all = ex.options.map((text, index) => ({ text, index }));
+  // "True" always comes before "False".
+  const order = ex.fixed ? all : shuffle(all);
   const buttons = order.map(({ text, index }, position) =>
     h("button", {
       class: "choice", type: "button", "aria-pressed": "false",
@@ -142,7 +144,7 @@ const RENDERERS = {
       },
     }, text));
     const mark = () => lefts.forEach((b, i) => b.classList.toggle("selected", left[i] === active));
-    return [h("div", { class: "match" }, h("div", { class: "choices" }, lefts), h("div", { class: "choices" }, rights))];
+    return [ex.q ? h("p", { class: "stem muted" }, "Tap a word, then its meaning.") : null, h("div", { class: "match" }, h("div", { class: "choices" }, lefts), h("div", { class: "choices" }, rights))];
   },
   shadow: (ex, api) => {
     const status = h("p", { class: "stem muted", "aria-live": "polite" }, "");
@@ -172,7 +174,7 @@ const RENDERERS = {
 export function renderExercise(ex, onChange) {
   const api = { value: null, focus: null, set(value) { api.value = value; onChange(value !== null); } };
   const nodes = RENDERERS[ex.kind](ex, api);
-  const root = h("div", { class: "exercise" }, h("h2", { class: "task" }, PROMPTS[ex.kind]), nodes);
+  const root = h("div", { class: "exercise" }, h("h2", { class: "task" }, ex.prompt || PROMPTS[ex.kind]), nodes);
   return { root, api };
 }
 

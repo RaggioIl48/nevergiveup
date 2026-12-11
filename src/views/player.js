@@ -8,8 +8,8 @@ export { diagnosticSource } from "../../content/diagnostic-source.js";
 
 // source: { next(lastOk, lastEx) -> exercise|null, progress() -> 0..1, record(ex, ok, { response, hinted }) }
 // Optional: source.label(ex) names the stage; source.guided(ex) allows a second try with a hint before the answer.
-// header: an extra row under the progress bar. onShow / onCheck follow each question. Returns { finish } to end early.
-export function runPlayer({ root, source, quiet = false, hints = true, header = null, onShow, onCheck, onExit, onFinish }) {
+// header: an extra row under the progress bar. extra(ex, ok): more to read after the explanation. onShow / onCheck follow each question. Returns { finish } to end early.
+export function runPlayer({ root, source, quiet = false, hints = true, header = null, extra = null, onShow, onCheck, onExit, onFinish }) {
   let current = null;
   let view = null;
   let checked = false;
@@ -92,13 +92,18 @@ export function runPlayer({ root, source, quiet = false, hints = true, header = 
     if (quiet) return advance(ok);
     const answer = ok ? null : correctText(current);
     action.className = `action-bar feedback ${ok ? "good" : "bad"}`;
-    action.replaceChildren(...[
+    const more = extra?.(current, ok);
+    action.classList.toggle("long", Boolean(more));
+    const parts = [
       h("div", { class: "feedback-head" }, icon(ok ? "Check" : "X", 28), h("strong", {}, ok ? "Correct" : "Almost"), scene(ok ? "bonk" : "taunt", { small: true })),
       answer ? h("p", { class: "feedback-answer" }, "Answer: ", h("b", {}, answer)) : null,
       current.why ? h("p", { class: "feedback-why" }, current.why) : null,
       current.script ? h("details", { class: "script", open: !ok }, h("summary", {}, "Read the conversation"), h("ul", {}, current.script.map((l) => h("li", {}, h("b", {}, `${l.who}: `), l.text)))) : null,
-      h("button", { class: "key wide " + (ok ? "key-good" : "key-bad"), type: "button", autofocus: true, onClick: () => advance(ok) }, "Continue"),
-    ].filter(Boolean));
+      more,
+    ].filter(Boolean);
+    // With more to read, the text scrolls and the button stays in sight.
+    action.replaceChildren(...(more ? [h("div", { class: "feedback-body", tabindex: "0", role: "region", "aria-label": "Explanation" }, parts)] : parts),
+      h("button", { class: "key wide " + (ok ? "key-good" : "key-bad"), type: "button", autofocus: true, onClick: () => advance(ok) }, "Continue"));
     action.querySelector(".key").focus();
   };
 
